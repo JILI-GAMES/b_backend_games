@@ -7,7 +7,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// Config holds all configuration from environment
+
 type Config struct {
 	RNGServiceURL      string
 	SettingsServiceURL string
@@ -17,9 +17,9 @@ type Config struct {
 	TelegramChatID     string
 }
 
-// Load loads configuration from environment variables
+
 func Load() Config {
-	// Try to load .env file, but don't fail if it doesn't exist
+
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found or error loading it")
 	}
@@ -34,7 +34,7 @@ func Load() Config {
 	}
 }
 
-// Function to get an environment variable or a default value
+
 func getEnv(key, defaultValue string) string {
 	value := os.Getenv(key)
 	if value == "" {
@@ -43,9 +43,9 @@ func getEnv(key, defaultValue string) string {
 	return value
 }
 
-// LoadAll loads both production and test configurations from environment variables
+
 func LoadAll() (prod Config, test Config) {
-	// Try to load .env file, but don't fail if it doesn't exist
+
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found or error loading it")
 	}

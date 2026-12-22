@@ -9,12 +9,12 @@ import (
 	"strconv"
 )
 
-// Client for game settings service
+
 type Client struct {
 	ServiceURL string
 }
 
-// NewClient creates a new settings client
+
 func NewClient(serviceURL string) *Client {
 	return &Client{
 		ServiceURL: serviceURL,
@@ -35,7 +35,7 @@ type Response struct {
 	} `json:"data"`
 }
 
-// GetRTP retrieves the RTP settings for a player
+
 func (c *Client) GetRTP(clientID, gameID, playerID string) (float64, error) {
 	reqBody, err := json.Marshal(Request{
 		ClientID: clientID,

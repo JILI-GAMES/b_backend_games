@@ -7,9 +7,9 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-// SpinHandler handles the slot machine spin
+
 func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
-	// Parse the request
+
 	var req SpinRequest
 	if err := c.BodyParser(&req); err != nil {
 		log.Printf("Error parsing request body: %v", err)
@@ -19,7 +19,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate the request
+
 	if req.ClientID == "" || req.PlayerID == "" || req.BetID == "" || req.GameID == "" {
 		log.Printf("Validation error: ClientID, PlayerID, BetID, GameID must not be empty")
 		return c.Status(fiber.StatusBadRequest).JSON(SpinResponse{
@@ -45,10 +45,10 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Select correct clients for this request
+
 	rngClient, settingsClient := rg.getClientsForRequest(c)
 
-	// Call the Settings API to get RTP
+
 	rtp, err := settingsClient.GetRTP(req.ClientID, req.GameID, req.PlayerID)
 	if err != nil {
 		log.Printf("Error retrieving game settings: %v", err)
@@ -59,12 +59,12 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	}
 	log.Printf("Retrieved RTP: %f", rtp)
 
-	// Generate guaranteed winning combination first
+
 	internalMultiplier := GetInternalMultiplier(req.BetAmount, req.BetLevel)
 	winningReels := GenerateWinningReels()
 	potentialWin, winCombination := CalculateWin(winningReels, req.BetLevel, internalMultiplier)
 
-	// Calculate payout multiplier for RNG
+
 	payoutMultiplier := 0.0
 	if req.BetAmount > 0 {
 		payoutMultiplier = potentialWin / req.BetAmount
@@ -75,7 +75,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	log.Printf("Win combination: %s", winCombination)
 	log.Printf("Payout multiplier: %f", payoutMultiplier)
 
-	// Call the RNG API
+
 	ip := c.IP()
 	userAgent := c.Get("User-Agent")
 
@@ -92,26 +92,26 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	}
 	log.Printf("RNG outcome: %s", rngResp.PrefOutcome)
 
-	// Determine final result based on RNG outcome
+
 	var finalReels []string
 	var finalWinAmount float64
 	var finalWinCombination string
 
 	if rngResp.PrefOutcome == "win" {
-		// RNG says win - use the winning combination
+
 		finalReels = winningReels
 		finalWinAmount = potentialWin
 		finalWinCombination = winCombination
 		log.Printf("RNG Win - Using winning reels: %v, Win amount: %f", finalReels, finalWinAmount)
 	} else {
-		// RNG says loss - force a losing combination
+
 		finalReels = GenerateLosingReels()
 		finalWinAmount = 0
 		finalWinCombination = ""
 		log.Printf("RNG Loss - Using losing reels: %v", finalReels)
 	}
 
-	// Build the response
+
 	response := SpinResponse{
 		Status:             "success",
 		Message:            "",

@@ -26,7 +26,7 @@ func NewRouteGroup(rngProd *rng.Client, settingsProd *settings.Client, rngTest *
 	}
 }
 
-// Helper to select the correct clients per request
+
 func (rg *RouteGroup) getClientsForRequest(c *fiber.Ctx) (*rng.Client, *settings.Client) {
 	origin := c.Get("Origin")
 	log.Printf("Origin: %s\n", origin)

@@ -33,10 +33,10 @@ var (
         {"DIAMOND", 10},
         {"CLUB", 10},
     }
-    // Valid bet amounts as per the game interface
+
     ValidBetAmounts = []float64{0.5, 1, 2, 3, 5, 10, 20, 30, 40, 50, 80, 100, 200, 500, 1000}
-    // Define paytables for different bet amounts
-    Payouts05 = map[string]map[int]float64{ // For bet amounts 0.5
+
+    Payouts05 = map[string]map[int]float64{
         "ACE":     {5: 1.25, 4: 0.75, 3: 0.25},
         "KING":    {5: 1, 4: 0.6, 3: 0.2},
         "QUEEN":   {5: 0.75, 4: 0.45, 3: 0.15},
@@ -46,7 +46,7 @@ var (
         "DIAMOND": {5: 0.13, 4: 0.08, 3: 0.03},
         "CLUB":    {5: 0.13, 4: 0.08, 3: 0.03},
     }
-    Payouts1 = map[string]map[int]float64{ // For bet amounts 1
+    Payouts1 = map[string]map[int]float64{
         "ACE":     {5: 2.5, 4: 1.5, 3: 0.5},
         "KING":    {5: 2, 4: 1.2, 3: 0.4},
         "QUEEN":   {5: 1.5, 4: 0.9, 3: 0.3},
@@ -56,7 +56,7 @@ var (
         "DIAMOND": {5: 0.25, 4: 0.15, 3: 0.05},
         "CLUB":    {5: 0.25, 4: 0.15, 3: 0.05},
     }
-    Payouts2 = map[string]map[int]float64{ // For bet amounts 2
+    Payouts2 = map[string]map[int]float64{
         "ACE":     {5: 5, 4: 3, 3: 1},
         "KING":    {5: 4, 4: 2.4, 3: 0.8},
         "QUEEN":   {5: 3, 4: 1.8, 3: 0.6},
@@ -66,7 +66,7 @@ var (
         "DIAMOND": {5: 0.5, 4: 0.3, 3: 0.1},
         "CLUB":    {5: 0.5, 4: 0.3, 3: 0.1},
     }
-    Payouts3 = map[string]map[int]float64{ // For bet amounts 3
+    Payouts3 = map[string]map[int]float64{
         "ACE":     {5: 7.5, 4: 4.5, 3: 1.5},
         "KING":    {5: 6, 4: 3.6, 3: 1.2},
         "QUEEN":   {5: 4.5, 4: 2.7, 3: 0.9},
@@ -76,7 +76,7 @@ var (
         "DIAMOND": {5: 0.75, 4: 0.45, 3: 0.15},
         "CLUB":    {5: 0.75, 4: 0.45, 3: 0.15},
     }
-    Payouts5 = map[string]map[int]float64{ // For bet amounts 5
+    Payouts5 = map[string]map[int]float64{
         "ACE":     {5: 12.5, 4: 7.5, 3: 2.5},
         "KING":    {5: 10, 4: 6, 3: 2},
         "QUEEN":   {5: 7.5, 4: 4.5, 3: 1.5},
@@ -86,7 +86,7 @@ var (
         "DIAMOND": {5: 1.25, 4: 0.75, 3: 0.25},
         "CLUB":    {5: 1.25, 4: 0.75, 3: 0.25},
     }
-    Payouts10 = map[string]map[int]float64{ // For bet amounts 10
+    Payouts10 = map[string]map[int]float64{
         "ACE":     {5: 25, 4: 15, 3: 5},
         "KING":    {5: 20, 4: 12, 3: 4},
         "QUEEN":   {5: 15, 4: 9, 3: 3},
@@ -96,7 +96,7 @@ var (
         "DIAMOND": {5: 2.5, 4: 1.5, 3: 0.5},
         "CLUB":    {5: 2.5, 4: 1.5, 3: 0.5},
     }
-    Payouts20 = map[string]map[int]float64{ // For bet amounts 20
+    Payouts20 = map[string]map[int]float64{
         "ACE":     {5: 50, 4: 30, 3: 10},
         "KING":    {5: 40, 4: 24, 3: 8},
         "QUEEN":   {5: 30, 4: 18, 3: 6},
@@ -106,7 +106,7 @@ var (
         "DIAMOND": {5: 5, 4: 3, 3: 1},
         "CLUB":    {5: 5, 4: 3, 3: 1},
     }
-    Payouts30 = map[string]map[int]float64{ // For bet amounts 30
+    Payouts30 = map[string]map[int]float64{
         "ACE":     {5: 75, 4: 45, 3: 15},
         "KING":    {5: 60, 4: 36, 3: 12},
         "QUEEN":   {5: 45, 4: 27, 3: 9},
@@ -116,7 +116,7 @@ var (
         "DIAMOND": {5: 7.5, 4: 4.5, 3: 1.5},
         "CLUB":    {5: 7.5, 4: 4.5, 3: 1.5},
     }
-    Payouts40 = map[string]map[int]float64{ // For bet amounts 40
+    Payouts40 = map[string]map[int]float64{
         "ACE":     {5: 100, 4: 60, 3: 20},
         "KING":    {5: 80, 4: 48, 3: 16},
         "QUEEN":   {5: 60, 4: 36, 3: 12},
@@ -126,7 +126,7 @@ var (
         "DIAMOND": {5: 10, 4: 6, 3: 2},
         "CLUB":    {5: 10, 4: 6, 3: 2},
     }
-    Payouts50 = map[string]map[int]float64{ // For bet amounts 50
+    Payouts50 = map[string]map[int]float64{
         "ACE":     {5: 125, 4: 75, 3: 25},
         "KING":    {5: 100, 4: 60, 3: 20},
         "QUEEN":   {5: 75, 4: 45, 3: 15},
@@ -136,7 +136,7 @@ var (
         "DIAMOND": {5: 12.5, 4: 7.5, 3: 2.5},
         "CLUB":    {5: 12.5, 4: 7.5, 3: 2.5},
     }
-    Payouts80 = map[string]map[int]float64{ // For bet amounts 80
+    Payouts80 = map[string]map[int]float64{
         "ACE":     {5: 200, 4: 120, 3: 40},
         "KING":    {5: 160, 4: 96, 3: 32},
         "QUEEN":   {5: 120, 4: 72, 3: 24},
@@ -146,7 +146,7 @@ var (
         "DIAMOND": {5: 20, 4: 12, 3: 4},
         "CLUB":    {5: 20, 4: 12, 3: 4},
     }
-    Payouts100 = map[string]map[int]float64{ // For bet amounts 100
+    Payouts100 = map[string]map[int]float64{
         "ACE":     {5: 250, 4: 150, 3: 50},
         "KING":    {5: 200, 4: 120, 3: 40},
         "QUEEN":   {5: 150, 4: 90, 3: 30},
@@ -156,7 +156,7 @@ var (
         "DIAMOND": {5: 25, 4: 15, 3: 5},
         "CLUB":    {5: 25, 4: 15, 3: 5},
     }
-    Payouts200 = map[string]map[int]float64{ // For bet amounts 200
+    Payouts200 = map[string]map[int]float64{
         "ACE":     {5: 500, 4: 300, 3: 100},
         "KING":    {5: 400, 4: 240, 3: 80},
         "QUEEN":   {5: 300, 4: 180, 3: 60},
@@ -166,7 +166,7 @@ var (
         "DIAMOND": {5: 50, 4: 30, 3: 10},
         "CLUB":    {5: 50, 4: 30, 3: 10},
     }
-    Payouts500 = map[string]map[int]float64{ // For bet amounts 500
+    Payouts500 = map[string]map[int]float64{
         "ACE":     {5: 1250, 4: 750, 3: 250},
         "KING":    {5: 1000, 4: 600, 3: 200},
         "QUEEN":   {5: 750, 4: 450, 3: 150},
@@ -176,7 +176,7 @@ var (
         "DIAMOND": {5: 125, 4: 75, 3: 25},
         "CLUB":    {5: 125, 4: 75, 3: 25},
     }
-    Payouts1000 = map[string]map[int]float64{ // For bet amounts 1000
+    Payouts1000 = map[string]map[int]float64{
         "ACE":     {5: 2500, 4: 1500, 3: 500},
         "KING":    {5: 2000, 4: 1200, 3: 400},
         "QUEEN":   {5: 1500, 4: 900, 3: 300},
@@ -226,7 +226,7 @@ func getRandomNonScatterSymbol() string {
     return NonScatterSymbolWeights[len(NonScatterSymbolWeights)-1].Symbol
 }
 
-// ValidateBetAmount checks if the bet amount is one of the valid values
+
 func ValidateBetAmount(bet float64) bool {
     for _, validBet := range ValidBetAmounts {
         if bet == validBet {
@@ -236,7 +236,7 @@ func ValidateBetAmount(bet float64) bool {
     return false
 }
 
-// GetPayoutTable selects the appropriate paytable based on the bet amount
+
 func (gs *GameState) GetPayoutTable() map[string]map[int]float64 {
     switch gs.BetAmount {
     case 0.5:
@@ -270,7 +270,7 @@ func (gs *GameState) GetPayoutTable() map[string]map[int]float64 {
     case 1000:
         return Payouts1000
     default:
-        // Default to Payouts05 if bet amount is invalid (shouldn't happen after validation)
+
         return Payouts05
     }
 }
@@ -352,15 +352,15 @@ func (gs *GameState) generateGrid() {
     nonScatterSymbols := []string{"ACE", "KING", "QUEEN", "JACK", "SPADE", "HEART", "DIAMOND", "CLUB"}
     winSymbol := nonScatterSymbols[rand.Intn(len(nonScatterSymbols))]
 
-    // Decide how many reels will have the winning symbol (3, 4, or 5)
-    winReelCount := rand.Intn(3) + 3 // Randomly choose 3, 4, or 5
+
+    winReelCount := rand.Intn(3) + 3
     positions := make(map[[2]int]bool)
 
-    // Place the symbol on consecutive reels starting from 0
+
     lastRow := -1
     for reel := 0; reel < winReelCount; reel++ {
         row := rand.Intn(4)
-        // Minimize chance of same row (10% chance to avoid)
+
         if row == lastRow && rand.Float32() < 0.1 {
             row = (row + rand.Intn(3) + 1) % 4
         }
@@ -369,7 +369,7 @@ func (gs *GameState) generateGrid() {
         lastRow = row
     }
 
-    // Fill remaining positions randomly
+
     for i := 0; i < 5; i++ {
         for j := 0; j < 4; j++ {
             if !positions[[2]int{i, j}] && gs.Cards[i][j].Name == "" {
@@ -392,43 +392,6 @@ func (gs *GameState) generateGrid() {
     }
 }
 
-// func (gs *GameState) generateGrid() {
-//     // Step 1: Pick a random non-Scatter symbol for the guaranteed win
-//     nonScatterSymbols := []string{"ACE", "KING", "QUEEN", "JACK", "SPADE", "HEART", "DIAMOND", "CLUB"}
-//     winSymbol := nonScatterSymbols[rand.Intn(len(nonScatterSymbols))]
-
-//     // Step 2: Randomly select a starting reel (0, 1, or 2) to ensure 3 adjacent reels
-//     startReel := rand.Intn(3)
-
-//     // Step 3: Place the symbol in 3 adjacent reels, randomizing the row for each
-//     positions := make(map[[2]int]bool)
-//     for reel := startReel; reel < startReel+3; reel++ {
-//         row := rand.Intn(4)
-//         gs.Cards[reel][row] = Card{Name: winSymbol}
-//         positions[[2]int{reel, row}] = true
-//     }
-
-//     // Step 4: Fill the remaining positions randomly
-//     for i := 0; i < 5; i++ {
-//         for j := 0; j < 4; j++ {
-//             if positions[[2]int{i, j}] {
-//                 continue
-//             }
-//             if gs.Cards[i][j].Name == "" {
-//                 gs.Cards[i][j] = Card{Name: getRandomSymbol()}
-//             }
-//         }
-//     }
-//     // Debug: Print the grid
-//     fmt.Println("Generated grid:")
-//     for j := 0; j < 4; j++ {
-//         row := ""
-//         for i := 0; i < 5; i++ {
-//             row += gs.Cards[i][j].Name + "\t"
-//         }
-//         fmt.Println(row)
-//     }
-// }
 
 func (gs *GameState) removeTransformed() {
     for i := 0; i < 5; i++ {
@@ -469,25 +432,25 @@ func (gs *GameState) replicateBigJoker(row, col int) {
 }
 
 func (gs *GameState) fillEmptyPositions() {
-    // First, find existing symbols in the first reel to potentially match
+
     firstReelSymbols := []string{}
     for j := 0; j < 4; j++ {
         if gs.Cards[0][j].Name != "" && gs.Cards[0][j].Name != "SCATTER" {
             firstReelSymbols = append(firstReelSymbols, gs.Cards[0][j].Name)
         }
     }
-    
+
     if len(firstReelSymbols) == 0 {
         firstReelSymbols = []string{"ACE", "KING", "QUEEN", "JACK"}
     }
-    
+
     targetSymbol := firstReelSymbols[rand.Intn(len(firstReelSymbols))]
-    
-    // Fill empty positions with a high chance of matching symbols
+
+
     for i := 0; i < 5; i++ {
         for j := 0; j < 4; j++ {
             if gs.Cards[i][j].Name == "" && gs.Cards[i][j].Substitute == "" {
-                // First three reels have high chance of matching targetSymbol
+
                 if i < 3 && rand.Float32() < 0.8 {
                     gs.Cards[i][j] = Card{Name: targetSymbol}
                 } else {
@@ -498,46 +461,6 @@ func (gs *GameState) fillEmptyPositions() {
     }
 }
 
-// func (gs *GameState) fillEmptyPositions() {
-//     // Identify common symbols already on the grid
-//     symbolCounts := make(map[string]int)
-//     for i := 0; i < 5; i++ {
-//         for j := 0; j < 4; j++ {
-//             if gs.Cards[i][j].Name != "" && gs.Cards[i][j].Name != "SCATTER" {
-//                 symbolCounts[gs.Cards[i][j].Name]++
-//             }
-//         }
-//     }
-    
-//     // Find the most common symbol
-//     var mostCommonSymbol string
-//     maxCount := 0
-//     for symbol, count := range symbolCounts {
-//         if count > maxCount {
-//             maxCount = count
-//             mostCommonSymbol = symbol
-//         }
-//     }
-    
-//     // Default to a high value symbol if no common one found
-//     if mostCommonSymbol == "" {
-//         mostCommonSymbol = "ACE"
-//     }
-    
-//     // Fill empty positions with high chance of matching common symbol
-//     for i := 0; i < 5; i++ {
-//         for j := 0; j < 4; j++ {
-//             if gs.Cards[i][j].Name == "" && gs.Cards[i][j].Substitute == "" {
-//                 // 70% chance to place the most common symbol
-//                 if rand.Float32() < 0.7 {
-//                     gs.Cards[i][j] = Card{Name: mostCommonSymbol}
-//                 } else {
-//                     gs.Cards[i][j] = Card{Name: getRandomSymbol()}
-//                 }
-//             }
-//         }
-//     }
-// }
 
 func (gs *GameState) applyStarCard() {
     cascadeCount := gs.ComboMultiplier - 1
@@ -556,7 +479,7 @@ func (gs *GameState) calculatePotentialWins() float64 {
     var total float64
     ways := 0
 
-    // Select the appropriate paytable based on the bet amount
+
     payouts := gs.GetPayoutTable()
 
     for r1 := 0; r1 < 4; r1++ {

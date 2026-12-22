@@ -13,13 +13,13 @@ import (
 
 var secretKey = []byte("hilo_secret_key_change_in_production")
 
-// Card ranks with proper values (A=1, J=11, Q=12, K=13)
+
 var ranks = []string{"ACE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "JACK", "QUEEN", "KING"}
 var suits = []string{"SPADES", "CLUBS", "DIAMONDS", "HEARTS"}
 
-// GenerateDeck creates a shuffled deck based on seed
+
 func GenerateDeck(seed string) []string {
-	// Create deterministic seed
+
 	h := sha256.Sum256([]byte(seed))
 	seedInt := int64(0)
 	for i := 0; i < 8; i++ {
@@ -35,7 +35,7 @@ func GenerateDeck(seed string) []string {
 		}
 	}
 
-	// Fisher-Yates shuffle
+
 	for i := len(deck) - 1; i > 0; i-- {
 		j := rng.Intn(i + 1)
 		deck[i], deck[j] = deck[j], deck[i]
@@ -44,9 +44,9 @@ func GenerateDeck(seed string) []string {
 	return deck
 }
 
-// GenerateDeckWithFirstCard creates a deck that starts with the specified card
+
 func GenerateDeckWithFirstCard(seed string, firstCard string) []string {
-	// Create deterministic seed
+
 	h := sha256.Sum256([]byte(seed))
 	seedInt := int64(0)
 	for i := 0; i < 8; i++ {
@@ -56,7 +56,7 @@ func GenerateDeckWithFirstCard(seed string, firstCard string) []string {
 	rng := rand.New(rand.NewSource(seedInt))
 	deck := []string{}
 
-	// Add all cards except the first card
+
 	for _, r := range ranks {
 		for _, s := range suits {
 			card := r + "_" + s
@@ -66,21 +66,21 @@ func GenerateDeckWithFirstCard(seed string, firstCard string) []string {
 		}
 	}
 
-	// Shuffle the remaining cards
+
 	for i := len(deck) - 1; i > 0; i-- {
 		j := rng.Intn(i + 1)
 		deck[i], deck[j] = deck[j], deck[i]
 	}
 
-	// Put the first card at the beginning
+
 	result := []string{firstCard}
 	result = append(result, deck...)
 
-	// Debug logging
+
 	log.Printf("GenerateDeckWithFirstCard: seed=%s, firstCard=%s, result[0]=%s, deckLength=%d\n",
 		seed, firstCard, result[0], len(result))
 
-	// Additional debug: show first few cards
+
 	if len(result) >= 5 {
 		log.Printf("First 5 cards: %s, %s, %s, %s, %s", result[0], result[1], result[2], result[3], result[4])
 	}
@@ -88,7 +88,7 @@ func GenerateDeckWithFirstCard(seed string, firstCard string) []string {
 	return result
 }
 
-// ApplyRNGModifications applies RNG modifications to a deck
+
 func ApplyRNGModifications(deck []string, modifications []RNGModification) []string {
 	result := make([]string, len(deck))
 	copy(result, deck)
@@ -102,7 +102,7 @@ func ApplyRNGModifications(deck []string, modifications []RNGModification) []str
 	return result
 }
 
-// HashDeck creates a hash of the entire deck for verification
+
 func HashDeck(deck []string) string {
 	data := ""
 	for _, c := range deck {
@@ -112,9 +112,9 @@ func HashDeck(deck []string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// GetCardValue returns the numeric value of a card (A=1, J=11, Q=12, K=13)
+
 func GetCardValue(card string) int {
-	// Parse card in format "RANK_SUIT" (e.g., "ACE_SPADES")
+
 	parts := strings.Split(card, "_")
 	if len(parts) != 2 {
 		return -1
@@ -124,13 +124,13 @@ func GetCardValue(card string) int {
 
 	for i, r := range ranks {
 		if r == rank {
-			return i + 1 // A=1, 2=2, ..., K=13
+			return i + 1
 		}
 	}
 	return -1
 }
 
-// ComputeHMAC computes HMAC for game state verification
+
 func ComputeHMAC(seed string, position int, accumulated float64, betAmount float64) string {
 	data := fmt.Sprintf("%s|%d|%.6f|%.6f", seed, position, accumulated, betAmount)
 	h := hmac.New(sha256.New, secretKey)
@@ -138,13 +138,13 @@ func ComputeHMAC(seed string, position int, accumulated float64, betAmount float
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// VerifyHMAC verifies HMAC signature
+
 func VerifyHMAC(seed string, position int, accumulated float64, betAmount float64, signature string) bool {
 	expected := ComputeHMAC(seed, position, accumulated, betAmount)
 	return hmac.Equal([]byte(expected), []byte(signature))
 }
 
-// GenerateUniqueSeed generates a unique seed with timestamp and random component
+
 func GenerateUniqueSeed() string {
 	timestamp := time.Now().UnixNano()
 	random := rand.Int63()

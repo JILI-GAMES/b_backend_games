@@ -1,6 +1,6 @@
 package opensesame2
 
-// Symbol type
+
 type Symbol string
 
 const (
@@ -20,13 +20,13 @@ const (
 	SymbolMysteryBox Symbol = "MysteryBox"
 )
 
-// Position represents a position on the reel grid
+
 type Position struct {
 	Reel int `json:"reel"`
 	Row  int `json:"row"`
 }
 
-// WinDetail represents a single winning combination
+
 type WinDetail struct {
 	Symbol    string     `json:"symbol"`
 	Count     int        `json:"count"`
@@ -34,7 +34,7 @@ type WinDetail struct {
 	Positions []Position `json:"positions"`
 }
 
-// SpinRequest represents the request body for the /spin endpoint
+
 type SpinRequest struct {
 	BetAmount                float64 `json:"bet_amount"`
 	IsFreeSpin               bool    `json:"is_free_spin"`
@@ -51,7 +51,7 @@ type SpinRequest struct {
 	BetID                    string  `json:"bet_id"`
 }
 
-// SpinResponse represents the response body for the /spin endpoint
+
 type SpinResponse struct {
 	Reels                    [][]string  `json:"reels"`
 	WinAmount                float64     `json:"win_amount"`
@@ -59,11 +59,11 @@ type SpinResponse struct {
 	ScatterCount             int         `json:"scatter_count"`
 	ScatterWinAmount         float64     `json:"scatter_win_amount"`
 	ScatterPositions         []Position  `json:"scatter_positions"`
-	CombinationCount         int         `json:"combination_count"`      // Number of symbols in combination
-	CombinationWinAmount     float64     `json:"combination_win_amount"` // Win amount from combination
-	CombinationType          string      `json:"combination_type"`       // "FreeSpinCombination" or "MysteryBoxCombination"
-	CombinationPositions     []Position  `json:"combination_positions"`  // Positions of symbols in combination
-	CombinationSymbols       []string    `json:"combination_symbols"`    // Symbols involved in combination
+	CombinationCount         int         `json:"combination_count"`
+	CombinationWinAmount     float64     `json:"combination_win_amount"`
+	CombinationType          string      `json:"combination_type"`
+	CombinationPositions     []Position  `json:"combination_positions"`
+	CombinationSymbols       []string    `json:"combination_symbols"`
 	FreeSpinTriggered        bool        `json:"free_spin_triggered"`
 	FreeSpinRetriggered      bool        `json:"free_spin_retriggered"`
 	ExtraFreeSpinTriggered   bool        `json:"extra_free_spin_triggered"`
@@ -79,7 +79,7 @@ type SpinResponse struct {
 	BetMultiplier            int         `json:"bet_multiplier"`
 }
 
-// SelectOptionRequest represents the request body for the /select-free-spin-option endpoint
+
 type SelectOptionRequest struct {
 	ChestIndex    int    `json:"chest_index"`
 	LampIndex     int    `json:"lamp_index"`
@@ -91,7 +91,7 @@ type SelectOptionRequest struct {
 	BetID         string `json:"bet_id"`
 }
 
-// SelectOptionResponse represents the response body for the /select-free-spin-option endpoint
+
 type SelectOptionResponse struct {
 	FreeSpinCount      int  `json:"free_spin_count"`
 	FreeSpinMultiplier int  `json:"free_spin_multiplier"`

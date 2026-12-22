@@ -5,13 +5,13 @@ import (
 	"log"
 	"math/rand"
 
-	// "strings"
+
 	"time"
 
 	"github.com/gofiber/fiber/v2"
 )
 
-// SpinHandler handles the /spin/magicaceoriginal endpoint
+
 func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	rngClient, settingsClient := rg.getClientsForRequest(c)
 
@@ -24,7 +24,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate request
+
 	if err := validateRequest(req.ClientID, req.GameID, req.PlayerID, req.BetID, req.GameState.Bet.Amount); err != nil {
 		log.Printf("Request validation failed: %v", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -33,48 +33,40 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Initialize game state
+
 	if req.GameState.GameMode == "" {
 		req.GameState.GameMode = "base"
 	}
 
-	// Clear any existing joker cards (they don't persist across spins)
+
 	req.GameState.JokerCards = []JokerCard{}
 
-	// Create a single rand.Rand instance for this request
+
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 
-	// Generate reels with a potential win
+
 	req.GameState.Bet.Multiplier = BetAmountToMultiplier[req.GameState.Bet.Amount]
 	reels, specialSymbols := GenerateReelsWithWin(req.GameState.JokerCards, r)
 
-	// Reset cascade count for new spin
+
 	req.GameState.CascadeCount = 0
 
-	// Calculate initial booming multiplier
+
 	req.GameState.BoomingMultiplier = GetBoomingMultiplier(
-		1, // First cascade
+		1,
 		req.GameState.GameMode,
 		req.GameState.BaseGameCollector,
 		req.GameState.FreeSpinsCollector,
 	)
 
-	// Calculate winnings
+
 	totalWinnings, winDetails := CalculateWins(reels, req.GameState.Bet.Multiplier, req.GameState.BoomingMultiplier, req.GameState.JokerCards)
 
 	if len(winDetails) > 0 {
-		req.GameState.CascadeCount = 1 // First win is Cascade 1
+		req.GameState.CascadeCount = 1
 	}
 
-	// // Update collector rounds if there are wins (BEFORE RNG call, only for initial spin wins)
-	// hasWins := len(winDetails) > 0
-	// log.Printf("✅Has wins: %v", hasWins)
-	// log.Printf("✅Game mode: %v", req.GameState.GameMode)
-	// if hasWins && req.GameState.GameMode == "base" {
-	// 	UpdateBaseGameCollectorRounds(&req.GameState.BaseGameCollector, true)
-	// }
 
-	// Get RTP
 	rtp, err := settingsClient.GetRTP(req.ClientID, req.GameID, req.PlayerID)
 	if err != nil {
 		log.Printf("Failed to get RTP: %v", err)
@@ -84,10 +76,10 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Call RNG
+
 	payoutMultiplier := totalWinnings / req.GameState.Bet.Amount
 
-	// Get IP address and user agent from request
+
 	ip := c.IP()
 	userAgent := c.Get("User-Agent")
 
@@ -103,7 +95,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Adjust outcome based on RNG
+
 	if rngResp.PrefOutcome == "loss" {
 		log.Printf("RNG determined a loss outcome")
 		reels, specialSymbols = GenerateLossReels(req.GameState.JokerCards, r)
@@ -119,7 +111,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	req.GameState.LastWinDetails = winDetails
 	req.GameState.Cascading = len(winDetails) > 0
 
-	// Update collector rounds if there are wins (BEFORE RNG call, only for initial spin wins)
+
 	hasWins := len(winDetails) > 0
 	log.Printf("✅Has wins: %v", hasWins)
 	log.Printf("✅Game mode: %v", req.GameState.GameMode)
@@ -127,20 +119,20 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		UpdateBaseGameCollectorRounds(&req.GameState.BaseGameCollector, true)
 	}
 
-	// Count Target symbols for Free Spins trigger only
+
 	req.GameState.TargetCount, req.GameState.SpecialSymbols.TargetSymbols = CountTargets(reels)
 
-	// Check for Free Spins trigger (3+ targets)
+
 	if req.GameState.GameMode == "base" && req.GameState.TargetCount >= 3 {
 		log.Printf("Free Spins triggered: %d target(s)", req.GameState.TargetCount)
 		req.GameState.GameMode = "freeSpins"
 		req.GameState.FreeSpins.Remaining = 10
 		req.GameState.FreeSpins.TotalAwarded = 10
 		req.GameState.FreeSpins.Retriggers = 0
-		// Free spins collector is already initialized, no need to reset
+
 	}
 
-	// Update Free Spins
+
 	if req.GameState.GameMode == "freeSpins" {
 		req.GameState.FreeSpins.Remaining--
 		if req.GameState.FreeSpins.Remaining <= 0 {
@@ -151,19 +143,19 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 				TotalAwarded int `json:"totalAwarded"`
 				Retriggers   int `json:"retriggers"`
 			}{0, 0, 0}
-			// Reset free spins collector when returning to base game
+
 			ResetFreeSpinsCollector(&req.GameState.FreeSpinsCollector)
 		}
 	}
 
-	// Calculate total cost
+
 	var totalCost float64
 	if req.GameState.GameMode == "freeSpins" {
 		totalCost = 0
 	} else {
 		totalCost = req.GameState.Bet.Amount
 		if req.GameState.Bet.ExtraBetEnabled {
-			totalCost *= 1.5 // Add 50% for Extra Bet
+			totalCost *= 1.5
 		}
 	}
 
@@ -178,7 +170,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	})
 }
 
-// CascadeHandler handles the /cascade/magicaceoriginal endpoint
+
 func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 	rngClient, settingsClient := rg.getClientsForRequest(c)
 
@@ -191,7 +183,7 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate request
+
 	if err := validateRequest(req.ClientID, req.GameID, req.PlayerID, req.BetID, req.GameState.Bet.Amount); err != nil {
 		log.Printf("Request validation failed: %v", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -200,7 +192,7 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate reels
+
 	if len(req.GameState.Reels) != Reels || len(req.GameState.Reels[0]) != Rows {
 		log.Printf("Invalid reels dimensions")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -209,10 +201,10 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Increment CascadeCount
+
 	req.GameState.CascadeCount++
 
-	// Update Booming Multiplier based on CascadeCount
+
 	req.GameState.BoomingMultiplier = GetBoomingMultiplier(
 		req.GameState.CascadeCount,
 		req.GameState.GameMode,
@@ -222,10 +214,10 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 
 	log.Printf("Updated Booming Multiplier: %d (Cascade %d)", req.GameState.BoomingMultiplier, req.GameState.CascadeCount)
 
-	// Create a single rand.Rand instance for this request
+
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 
-	// STEP 1: Check if there are golden cards in the last win details
+
 	hasGoldenCards := false
 	for _, win := range req.GameState.LastWinDetails {
 		if len(win.GoldenCards) > 0 {
@@ -234,10 +226,10 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 		}
 	}
 
-	// STEP 2: Track which joker positions were newly created from golden cards in THIS cascade
+
 	newlyCreatedJokerPositions := make(map[Position]bool)
 	if hasGoldenCards {
-		// Get the positions of golden cards that were transformed
+
 		for _, win := range req.GameState.LastWinDetails {
 			for _, goldenPos := range win.GoldenCards {
 				newlyCreatedJokerPositions[goldenPos] = true
@@ -245,18 +237,18 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 		}
 	}
 
-	// STEP 3: Transform Golden Cards if present in the last win
+
 	if hasGoldenCards {
 		log.Printf("Processing golden cards: Transforming golden cards to jokers")
 		newJokerCards := TransformGoldenCards(req.GameState.Reels, req.GameState.LastWinDetails, r)
 
-		// Add new jokers to the game state
+
 		req.GameState.JokerCards = append(req.GameState.JokerCards, newJokerCards...)
 		req.GameState.SpecialSymbols.JokerCards = req.GameState.JokerCards
 
 		log.Printf("Transformed %d Golden Cards into Joker Cards", len(newJokerCards))
 
-		// CRITICAL: Ensure reels show 'wild' at joker positions immediately
+
 		for _, joker := range newJokerCards {
 			req.GameState.Reels[joker.Position.Reel][joker.Position.Row] = string(SymbolWild)
 			log.Printf("Set position %d,%d to 'wild' for new joker", joker.Position.Reel, joker.Position.Row)
@@ -264,7 +256,7 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 
 		log.Printf("✅New joker cards: %v", newJokerCards)
 
-		// Count Super Jokers and update collectors
+
 		superJokerCount := CountSuperJokers(newJokerCards)
 		log.Printf("✅Super Jokers count: %d", superJokerCount)
 		if superJokerCount > 0 {
@@ -276,7 +268,7 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 		}
 	}
 
-	// STEP 4: Track positions to replace (AFTER golden card transformation)
+
 	winningPositions := make(map[Position]bool)
 	seenPositions := make(map[Position]bool)
 	for _, win := range req.GameState.LastWinDetails {
@@ -291,7 +283,7 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 
 	log.Printf("Winning positions before generation: %v", winningPositions)
 
-	// STEP 5: Generate new symbols for the cascade (this now handles joker removal internally)
+
 	newReels, specialSymbols, remainingJokers := GenerateReelsForCascade(
 		req.GameState.Reels,
 		winningPositions,
@@ -304,14 +296,12 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 	log.Printf("New reels after generation: %v", newReels)
 	log.Printf("Remaining jokers after generation: %v", remainingJokers)
 
-	// STEP 6: Calculate new wins using the UPDATED joker array and reels
+
 	payout, winDetails := CalculateWins(newReels, req.GameState.Bet.Multiplier, req.GameState.BoomingMultiplier, remainingJokers)
 
 	log.Printf("Calculated payout: %v, winDetails: %v", payout, winDetails)
 
-	// NOTE: Do NOT update collector rounds during cascades - only on initial spin wins
 
-	// STEP 7: Get RTP
 	rtp, err := settingsClient.GetRTP(req.ClientID, req.GameID, req.PlayerID)
 	if err != nil {
 		log.Printf("Failed to get RTP: %v", err)
@@ -321,9 +311,9 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// STEP 8: Call RNG
+
 	payoutMultiplier := payout / req.GameState.Bet.Amount
-	// Get IP address and user agent from request
+
 	ip := c.IP()
 	userAgent := c.Get("User-Agent")
 
@@ -338,7 +328,7 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// STEP 9: Adjust outcome based on RNG
+
 	if rngResp.PrefOutcome == "loss" {
 		log.Printf("RNG determined a loss outcome")
 		newReels, specialSymbols, remainingJokers = GenerateLossForCascade(
@@ -355,19 +345,19 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 		log.Printf("Loss remaining jokers: %v", remainingJokers)
 	}
 
-	// STEP 10: Update game state with final values
+
 	req.GameState.Reels = newReels
 	req.GameState.JokerCards = remainingJokers
-	specialSymbols.JokerCards = remainingJokers // Ensure jokers are included in special symbols
+	specialSymbols.JokerCards = remainingJokers
 	req.GameState.SpecialSymbols = specialSymbols
 	req.GameState.TotalWin = payout
 	req.GameState.LastWinDetails = winDetails
 	req.GameState.Cascading = len(winDetails) > 0
 
-	// STEP 11: Count Target symbols for Free Spins trigger only
+
 	req.GameState.TargetCount, req.GameState.SpecialSymbols.TargetSymbols = CountTargets(newReels)
 
-	// STEP 12: Check for Free Spins triggering from base game during a cascade
+
 	if req.GameState.GameMode == "base" && req.GameState.TargetCount >= 3 {
 		log.Printf("Free Spins triggered during cascade: %d target(s)", req.GameState.TargetCount)
 		req.GameState.GameMode = "freeSpins"
@@ -376,7 +366,7 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 		req.GameState.FreeSpins.Retriggers = 0
 	}
 
-	// STEP 13: Check for Free Spins retrigger in Free Spins mode
+
 	if req.GameState.GameMode == "freeSpins" && req.GameState.TargetCount >= 3 {
 		additionalSpins := 5
 		req.GameState.FreeSpins.Remaining += additionalSpins
@@ -397,7 +387,7 @@ func (rg *RouteGroup) CascadeHandler(c *fiber.Ctx) error {
 	})
 }
 
-// FeatureBuyHandler handles the /featureBuy/magicaceoriginal endpoint
+
 func (rg *RouteGroup) FeatureBuyHandler(c *fiber.Ctx) error {
 	var req FeatureBuyRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -408,7 +398,7 @@ func (rg *RouteGroup) FeatureBuyHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	//validate request
+
 	if err := validateRequest(req.ClientID, req.GameID, req.PlayerID, req.BetID, req.GameState.Bet.Amount); err != nil {
 		log.Printf("Request validation failed: %v", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -417,7 +407,7 @@ func (rg *RouteGroup) FeatureBuyHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Initialize fields to avoid null in JSON response
+
 	if req.GameState.JokerCards == nil {
 		req.GameState.JokerCards = []JokerCard{}
 	}
@@ -431,7 +421,7 @@ func (rg *RouteGroup) FeatureBuyHandler(c *fiber.Ctx) error {
 		req.GameState.SpecialSymbols.TargetSymbols = []Position{}
 	}
 
-	// Validate request
+
 	if err := validateRequest(req.ClientID, req.GameID, req.PlayerID, req.BetID, req.GameState.Bet.Amount); err != nil {
 		log.Printf("Request validation failed: %v", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -440,14 +430,14 @@ func (rg *RouteGroup) FeatureBuyHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Create a single rand.Rand instance for this request
+
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 
-	// Calculate cost (50x total bet)
+
 	totalBet := float64(MinBet) * float64(req.GameState.Bet.Multiplier) * Denomination
 	cost := 50.0 * totalBet
 
-	// Generate reels with guaranteed 3+ Target symbols
+
 	targetCount := 0
 	var specialSymbols SpecialSymbols
 	for {
@@ -458,14 +448,13 @@ func (rg *RouteGroup) FeatureBuyHandler(c *fiber.Ctx) error {
 		}
 	}
 
-	// Set Free Spins
+
 	req.GameState.GameMode = "freeSpins"
 	req.GameState.FreeSpins.Remaining = 10
 	req.GameState.FreeSpins.TotalAwarded = 10
 	req.GameState.FreeSpins.Retriggers = 0
-	// Free spins collector is already initialized, no need to reset
 
-	// Update target count
+
 	req.GameState.TargetCount = targetCount
 
 	req.GameState.SpecialSymbols = specialSymbols
@@ -484,7 +473,7 @@ func (rg *RouteGroup) FeatureBuyHandler(c *fiber.Ctx) error {
 	})
 }
 
-// validateRequest validates the request fields
+
 func validateRequest(clientID, gameID, playerID, betID string, betAmount float64) error {
 	if clientID == "" {
 		return fmt.Errorf("client_id is required")
@@ -504,7 +493,7 @@ func validateRequest(clientID, gameID, playerID, betID string, betAmount float64
 	return nil
 }
 
-// isValidBetAmount checks if the bet amount is valid
+
 func isValidBetAmount(amount float64) bool {
 	validAmounts := []float64{10,15,20,250}
 	for _, valid := range validAmounts {

@@ -10,20 +10,20 @@ import (
 	"time"
 )
 
-// Constants
+
 const (
 	Denomination      = 0.01
 	Reels             = 5
 	Rows              = 3
-	CreditMultiplier  = 25  // Minimum bet is 25 credits per bet multiplier
-	MinFreeSpins      = 8   // Minimum free spins awarded
-	MaxFreeSpins      = 20  // Maximum free spins awarded
-	MinFreeSpinMult   = 2   // Minimum free spin multiplier
-	MaxFreeSpinMult   = 6   // Maximum free spin multiplier
-	MaxTotalFreeSpins = 250 // Maximum total free spins possible
+	CreditMultiplier  = 25
+	MinFreeSpins      = 8
+	MaxFreeSpins      = 20
+	MinFreeSpinMult   = 2
+	MaxFreeSpinMult   = 6
+	MaxTotalFreeSpins = 250
 )
 
-// Symbol weights for random generation
+
 var SymbolWeights = map[Symbol]float64{
 	SymbolWoman:     0.05,
 	SymbolMan:       0.08,
@@ -40,7 +40,7 @@ var SymbolWeights = map[Symbol]float64{
 	SymbolFreeSpins: 0.05,
 }
 
-// Paytable (payouts for Bet Multiplier = 1)
+
 var Paytable = map[Symbol]map[int]int{
 	SymbolWoman:     {3: 75, 4: 500, 5: 5000},
 	SymbolMan:       {3: 50, 4: 200, 5: 500},
@@ -52,11 +52,11 @@ var Paytable = map[Symbol]map[int]int{
 	SymbolJ:         {3: 10, 4: 25, 5: 125},
 	Symbol10:        {3: 5, 4: 25, 5: 100},
 	Symbol9:         {3: 5, 4: 25, 5: 100},
-	SymbolScatter:   {3: 2, 4: 10, 5: 50}, // Scatter pays multiplied by bet amount
-	SymbolFreeSpins: {3: 2},               // Free Spin symbol also pays like Scatter
+	SymbolScatter:   {3: 2, 4: 10, 5: 50},
+	SymbolFreeSpins: {3: 2},
 }
 
-// BetAmountMap maps bet amounts to multipliers
+
 var BetAmountMap = map[float64]int{
 	0.25: 1,
 	0.5:  2,
@@ -65,13 +65,13 @@ var BetAmountMap = map[float64]int{
 	6.25: 25,
 }
 
-// Chest options (indices 0-3) for revealing free spin counts
+
 var ChestOptions = []int{8, 12, 16, 20}
 
-// Lamp options (indices 0-4) for revealing multipliers
+
 var LampOptions = []int{2, 3, 4, 5, 6}
 
-// WaysToWin generates all possible 243 ways to win (3^5)
+
 var WaysToWin = generateWaysToWin()
 
 func generateWaysToWin() [][]int {
@@ -90,16 +90,15 @@ func generateWaysToWin() [][]int {
 	return ways
 }
 
-// WeightedRandomSymbol selects a symbol based on weights, with reel-specific restrictions
-// Added: freeSpinsPlacedInReel indicates if FreeSpins symbol is already in this reel
+
 func WeightedRandomSymbol(r *rand.Rand, reelIndex int, freeSpinsPlacedInReel bool) Symbol {
 	totalWeight := 0.0
 	for symbol, weight := range SymbolWeights {
-		// Wild only appears on reels 2-5
+
 		if symbol == SymbolWild && reelIndex == 0 {
 			continue
 		}
-		// Free Spin symbols only appear on reels 1-3 and only once per reel
+
 		if symbol == SymbolFreeSpins && (reelIndex > 2 || freeSpinsPlacedInReel) {
 			continue
 		}
@@ -109,7 +108,7 @@ func WeightedRandomSymbol(r *rand.Rand, reelIndex int, freeSpinsPlacedInReel boo
 	roll := r.Float64() * totalWeight
 	currentWeight := 0.0
 	for symbol, weight := range SymbolWeights {
-		// Skip symbols that can't appear on this reel
+
 		if symbol == SymbolWild && reelIndex == 0 {
 			continue
 		}
@@ -122,15 +121,15 @@ func WeightedRandomSymbol(r *rand.Rand, reelIndex int, freeSpinsPlacedInReel boo
 			return symbol
 		}
 	}
-	return SymbolA // Fallback
+	return SymbolA
 }
 
-// GenerateReelsWithWin generates a 5x3 grid with a guaranteed win
+
 func GenerateReelsWithWin() [][]string {
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 	var reels [][]string
 
-	// Keep generating until a win is found
+
 	for {
 		reels = make([][]string, Reels)
 		for reel := 0; reel < Reels; reel++ {
@@ -145,7 +144,7 @@ func GenerateReelsWithWin() [][]string {
 			}
 		}
 
-		// Check for a win (base game, so isFreeSpin=false and multiplier=1)
+
 		totalWinnings, _, _, _, _ := CalculateWins(reels, 1, 1, false)
 		if totalWinnings > 0 {
 			log.Printf("Generated reels with win: %v", reels)
@@ -156,12 +155,12 @@ func GenerateReelsWithWin() [][]string {
 	return reels
 }
 
-// GenerateLossReels generates a 5x3 grid with no wins but allows triggering features
+
 func GenerateLossReels() [][]string {
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 	var reels [][]string
 
-	// Keep generating until no regular wins are found
+
 	for {
 		reels = make([][]string, Reels)
 		for reel := 0; reel < Reels; reel++ {
@@ -176,7 +175,7 @@ func GenerateLossReels() [][]string {
 			}
 		}
 
-		// Check for no regular wins (exclude scatter wins)
+
 		totalWinnings, _, _, _, _ := CalculateWins(reels, 1, 1, false)
 		if totalWinnings == 0 {
 			log.Printf("Generated reels with no wins: %v", reels)
@@ -187,7 +186,7 @@ func GenerateLossReels() [][]string {
 	return reels
 }
 
-// CalculateWins calculates the total payout and win details
+
 func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, isFreeSpin bool) (float64, []WinDetail, float64, int, float64) {
 	totalPayout := 0.0
 	var winDetails []WinDetail
@@ -195,13 +194,13 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 	freeSpinCount := 0
 	freeSpinPayout := 0.0
 
-	// Map to store all unique winning paths: map[pathKey]WinDetail
-	uniqueWins := make(map[string]WinDetail)
-	// Keep track of which symbol+start combinations we've seen with which counts
-	seenCombinations := make(map[string]map[int]bool)
-	var winsMu sync.Mutex // Mutex for thread-safe access to our maps
 
-	// Worker pool configuration
+	uniqueWins := make(map[string]WinDetail)
+
+	seenCombinations := make(map[string]map[int]bool)
+	var winsMu sync.Mutex
+
+
 	const maxWorkers = 50
 	jobs := make(chan struct {
 		wayIndex int
@@ -210,7 +209,7 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 	results := make(chan WinDetail, len(WaysToWin))
 	var wg sync.WaitGroup
 
-	// Start workers to identify potential wins
+
 	for w := 0; w < maxWorkers; w++ {
 		wg.Add(1)
 		go func() {
@@ -218,7 +217,7 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 			for job := range jobs {
 				way := job.way
 
-				// Preallocate slices
+
 				symbols := make([]string, 0, 5)
 				payline := make([]Position, 0, 5)
 
@@ -229,7 +228,7 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 					payline = append(payline, pos)
 				}
 
-				// Count matching symbols
+
 				firstSymbol := symbols[0]
 				if firstSymbol == string(SymbolScatter) || firstSymbol == string(SymbolFreeSpins) {
 					continue
@@ -246,19 +245,19 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 				}
 
 				if matchCount >= 3 {
-					// Apply free spin multiplier but exclude 5 Woman symbols
+
 					effectiveMultiplier := 1
 					if isFreeSpin && (firstSymbol != string(SymbolWoman) || matchCount < 5) {
 						effectiveMultiplier = freeSpinMultiplier
 					}
 
-					// Check if this symbol/count has a payout in the paytable
+
 					payoutValue, exists := Paytable[Symbol(firstSymbol)][matchCount]
 					if !exists {
-						continue // Skip if no payout for this combination
+						continue
 					}
 
-					// Calculate payout based on payline, bet multiplier, and free spin multiplier
+
 					payout := float64(payoutValue) * float64(betMultiplier) * float64(effectiveMultiplier) * Denomination
 					payout = math.Round(payout*100) / 100
 					win := WinDetail{
@@ -273,7 +272,7 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 		}()
 	}
 
-	// Send jobs to workers
+
 	for wayIndex, way := range WaysToWin {
 		jobs <- struct {
 			wayIndex int
@@ -282,24 +281,24 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 	}
 	close(jobs)
 
-	// Close the results channel after all workers are done
+
 	go func() {
 		wg.Wait()
 		close(results)
 	}()
 
-	// Process all wins
+
 	for win := range results {
 		if len(win.Positions) < 3 {
 			continue
 		}
 
-		// Create a key for the starting position and symbol
+
 		startKey := fmt.Sprintf("%s|%d,%d",
 			win.Symbol,
 			win.Positions[0].Reel, win.Positions[0].Row)
 
-		// Create a key for the complete path
+
 		var pathKey strings.Builder
 		pathKey.WriteString(win.Symbol)
 		for _, pos := range win.Positions {
@@ -308,12 +307,12 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 
 		winsMu.Lock()
 
-		// Initialize the count map if it doesn't exist
+
 		if _, exists := seenCombinations[startKey]; !exists {
 			seenCombinations[startKey] = make(map[int]bool)
 		}
 
-		// If we've seen a longer match for this start position, skip this one
+
 		longerMatchExists := false
 		for count := range seenCombinations[startKey] {
 			if count > win.Count {
@@ -323,12 +322,12 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 		}
 
 		if !longerMatchExists {
-			// If we've seen a shorter match for this start position, remove it
+
 			for count := range seenCombinations[startKey] {
 				if count < win.Count {
 					delete(seenCombinations[startKey], count)
 
-					// Also remove any wins with this start position and shorter count
+
 					for existingPathKey, existingWin := range uniqueWins {
 						if existingWin.Symbol == win.Symbol &&
 							existingWin.Positions[0].Reel == win.Positions[0].Reel &&
@@ -340,17 +339,17 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 				}
 			}
 
-			// Add this count to the seen combinations
+
 			seenCombinations[startKey][win.Count] = true
 
-			// Add this win to the unique wins
+
 			uniqueWins[pathKey.String()] = win
 		}
 
 		winsMu.Unlock()
 	}
 
-	// Collect all the unique wins
+
 	winsMu.Lock()
 	for _, win := range uniqueWins {
 		log.Printf("Calculating payout: symbol=%s, matchCount=%d, betMultiplier=%d, effectiveMultiplier=%d, payout=%v",
@@ -368,11 +367,11 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 	}
 	winsMu.Unlock()
 
-	// Calculate Scatter payouts separately
+
 	scatterPositions := GetSymbolPositions(reels, string(SymbolScatter))
 	scatterCount := len(scatterPositions)
 	if scatterCount >= 3 {
-		// Scatter pay is the credit/odds value multiplied by the bet amount
+
 		scatterPayValue := float64(Paytable[SymbolScatter][scatterCount])
 		totalBetAmount := float64(betMultiplier*CreditMultiplier) * Denomination
 		scatterPayout = scatterPayValue * totalBetAmount
@@ -381,11 +380,11 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 			scatterCount, scatterPayValue, betMultiplier, totalBetAmount, scatterPayout)
 	}
 
-	// Calculate Free Spin symbol payouts separately
+
 	freeSpinPositions := GetFreeSpinSymbolPositions(reels)
 	freeSpinCount = len(freeSpinPositions)
 	if freeSpinCount >= 3 {
-		// Free Spin symbol pay is also the credit/odds value multiplied by the bet amount
+
 		freeSpinPayValue := float64(Paytable[SymbolFreeSpins][freeSpinCount])
 		totalBetAmount := float64(betMultiplier*CreditMultiplier) * Denomination
 		freeSpinPayout = freeSpinPayValue * totalBetAmount
@@ -397,7 +396,7 @@ func CalculateWins(reels [][]string, betMultiplier int, freeSpinMultiplier int, 
 	return totalPayout, winDetails, scatterPayout, freeSpinCount, freeSpinPayout
 }
 
-// GetSymbolPositions finds positions of a specific symbol on the reels
+
 func GetSymbolPositions(reels [][]string, symbol string) []Position {
 	var positions []Position
 
@@ -415,11 +414,11 @@ func GetSymbolPositions(reels [][]string, symbol string) []Position {
 	return positions
 }
 
-// GetFreeSpinSymbolPositions finds positions of Free Spin symbols on the first three reels
+
 func GetFreeSpinSymbolPositions(reels [][]string) []Position {
 	var positions []Position
 
-	// Only check the first three reels
+
 	for reel := 0; reel < 3 && reel < len(reels); reel++ {
 		for row := 0; row < len(reels[reel]); row++ {
 			if reels[reel][row] == string(SymbolFreeSpins) {
@@ -434,12 +433,12 @@ func GetFreeSpinSymbolPositions(reels [][]string) []Position {
 	return positions
 }
 
-// CountFreeSpinSymbolsOnFirstThreeReels counts free spin symbols on the first three reels
+
 func CountFreeSpinSymbolsOnFirstThreeReels(reels [][]string) int {
 	return len(GetFreeSpinSymbolPositions(reels))
 }
 
-// HasFreeSpinSymbolsOnFirstThreeReels checks if there's at least one Free Spin symbol on each of the first three reels
+
 func HasFreeSpinSymbolsOnFirstThreeReels(reels [][]string) bool {
 	for reel := 0; reel < 3; reel++ {
 		hasFreeSpinSymbol := false
@@ -456,22 +455,22 @@ func HasFreeSpinSymbolsOnFirstThreeReels(reels [][]string) bool {
 	return true
 }
 
-// GenerateFreeSpinOptions randomly selects free spin options
+
 func GenerateFreeSpinOptions() (int, int) {
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 
-	// Randomly select number of free spins (8, 12, 16, or 20)
+
 	freeSpinCount := ChestOptions[r.Intn(len(ChestOptions))]
 
-	// Randomly select multiplier (2x to 6x)
+
 	multiplier := LampOptions[r.Intn(len(LampOptions))]
 
 	return freeSpinCount, multiplier
 }
 
-// GetSelectedFreeSpinOptions returns the free spin options based on player selection
+
 func GetSelectedFreeSpinOptions(chestIndex, lampIndex int) (int, int, error) {
-	// Validate indices
+
 	if chestIndex < 0 || chestIndex >= len(ChestOptions) {
 		return 0, 0, fmt.Errorf("invalid chest index: %d", chestIndex)
 	}

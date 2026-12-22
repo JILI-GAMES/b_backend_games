@@ -9,7 +9,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-// RouteGroup holds the dependencies for the handlers
+
 type RouteGroup struct {
 	RNGProd      *rng.Client
 	SettingsProd *settings.Client
@@ -17,7 +17,7 @@ type RouteGroup struct {
 	SettingsTest *settings.Client
 }
 
-// NewRouteGroup creates a new RouteGroup
+
 func NewRouteGroup(rngProd *rng.Client, settingsProd *settings.Client, rngTest *rng.Client, settingsTest *settings.Client) *RouteGroup {
 	return &RouteGroup{
 		RNGProd:      rngProd,
@@ -27,7 +27,7 @@ func NewRouteGroup(rngProd *rng.Client, settingsProd *settings.Client, rngTest *
 	}
 }
 
-// Helper to select the correct clients per request
+
 func (rg *RouteGroup) getClientsForRequest(c *fiber.Ctx) (*rng.Client, *settings.Client) {
 	origin := c.Get("Origin")
 	log.Printf("Origin: %s\n", origin)
@@ -37,24 +37,24 @@ func (rg *RouteGroup) getClientsForRequest(c *fiber.Ctx) (*rng.Client, *settings
 	return rg.RNGProd, rg.SettingsProd
 }
 
-// Register registers the routes with the Fiber app
+
 func (rg *RouteGroup) Register(app *fiber.App) {
-	// Pre-game endpoints (NEW)
+
 	app.Post("/preview/hilo", rg.PreviewHandler)
 	app.Post("/preview-skip/hilo", rg.PreviewSkipHandler)
 
-	// Main game endpoints
+
 	app.Post("/start/hilo", rg.StartGameHandler)
 	app.Post("/guess/hilo", rg.GuessHandler)
 	app.Post("/skip/hilo", rg.SkipHandler)
 	app.Post("/cashout/hilo", rg.CashoutHandler)
 	app.Post("/verify/hilo", rg.VerifyDeckHandler)
 
-	// Optional utility endpoint for getting current betting options
+
 	app.Post("/options/hilo", rg.GetOptionsHandler)
 }
 
-// Optional endpoint to get betting options for current card
+
 func (rg *RouteGroup) GetOptionsHandler(c *fiber.Ctx) error {
 	var req struct {
 		CurrentCard string `json:"current_card"`
@@ -74,7 +74,7 @@ func (rg *RouteGroup) GetOptionsHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	options := GetBaseHiloOptions(req.CurrentCard) // Base multipliers for utility endpoint
+	options := GetBaseHiloOptions(req.CurrentCard)
 
 	return c.JSON(fiber.Map{
 		"status":        "success",

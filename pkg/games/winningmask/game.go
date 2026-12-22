@@ -9,23 +9,23 @@ import (
 	"strings"
 	"sync"
 	"time"
-	
+
 
 	"github.com/JILI-GAMES/b_backend_games/pkg/common/rng"
 )
 
-// Constants
+
 const (
 	Denomination      = 1
 	Reels             = 5
 	Rows              = 4
-	CreditMultiplier  = 50  // Minimum bet is 50 credits per bet multiplier
-	FreeSpinCount     = 10  // Free spins awarded
-	MaxTotalFreeSpins = 150 // Maximum total free spins possible
-	MaxMaskMultiplier = 200 // Maximum mask reel bonus multiplier
+	CreditMultiplier  = 50
+	FreeSpinCount     = 10
+	MaxTotalFreeSpins = 150
+	MaxMaskMultiplier = 200
 )
 
-// Symbol weights for random generation
+
 var SymbolWeights = map[Symbol]float64{
 	SymbolPurpleMask: 0.04,
 	SymbolOrangeMask: 0.06,
@@ -42,7 +42,7 @@ var SymbolWeights = map[Symbol]float64{
 	SymbolMaskReel:   0.02,
 }
 
-// Paytable (payouts for Bet Multiplier = 1)
+
 var Paytable = map[Symbol]map[int]int{
 	SymbolPurpleMask: {3: 50, 4: 200, 5: 1000},
 	SymbolOrangeMask: {3: 25, 4: 150, 5: 400},
@@ -54,19 +54,19 @@ var Paytable = map[Symbol]map[int]int{
 	SymbolQ:          {3: 5, 4: 20, 5: 100},
 	SymbolJ:          {3: 5, 4: 20, 5: 100},
 	Symbol10:         {3: 5, 4: 20, 5: 100},
-	SymbolBonus:      {3: 2}, // Free Spin Bonus symbol pays 2 credits times bet amount
+	SymbolBonus:      {3: 2},
 }
 
-// BetAmountMap maps bet amounts to multipliers
+
 var BetAmountMap = map[float64]int{
 	5: 1,
 	10: 2,
 	50: 3,
 	100: 4,
-	
+
 }
 
-// WaysToWin generates all possible 1024 ways to win (4^5)
+
 var WaysToWin = generateWaysToWin()
 
 func generateWaysToWin() [][]int {
@@ -85,19 +85,19 @@ func generateWaysToWin() [][]int {
 	return ways
 }
 
-// WeightedRandomSymbol selects a symbol based on weights, with reel-specific restrictions
+
 func WeightedRandomSymbol(r *rand.Rand, reelIndex int, bonusPlacedInReel bool, maskReelPlacedInReel bool, isFreeSpin bool) Symbol {
 	totalWeight := 0.0
 	for symbol, weight := range SymbolWeights {
-		// Wild only appears on reels 2-5 (indices 1-4)
+
 		if symbol == SymbolWild && reelIndex == 0 {
 			continue
 		}
-		// Bonus symbols only appear on reels 1-3 (indices 0-2) and only once per reel
+
 		if symbol == SymbolBonus && (reelIndex > 2 || bonusPlacedInReel) {
 			continue
 		}
-		// Mask Reel symbols only appear on reels 3-5 (indices 2-4) and only once per reel
+
 		if symbol == SymbolMaskReel && (reelIndex < 2 || maskReelPlacedInReel || isFreeSpin) {
 			continue
 		}
@@ -107,7 +107,7 @@ func WeightedRandomSymbol(r *rand.Rand, reelIndex int, bonusPlacedInReel bool, m
 	roll := r.Float64() * totalWeight
 	currentWeight := 0.0
 	for symbol, weight := range SymbolWeights {
-		// Skip symbols that can't appear on this reel
+
 		if symbol == SymbolWild && reelIndex == 0 {
 			continue
 		}
@@ -123,15 +123,15 @@ func WeightedRandomSymbol(r *rand.Rand, reelIndex int, bonusPlacedInReel bool, m
 			return symbol
 		}
 	}
-	return SymbolA // Fallback
+	return SymbolA
 }
 
-// GenerateReelsWithWin generates a 5x4 grid with a guaranteed win
+
 func GenerateReelsWithWin(isFreeSpin bool) [][]string {
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 	var reels [][]string
 
-	// Keep generating until a win is found
+
 	for {
 		reels = make([][]string, Reels)
 		for reel := 0; reel < Reels; reel++ {
@@ -150,7 +150,7 @@ func GenerateReelsWithWin(isFreeSpin bool) [][]string {
 			}
 		}
 
-		// Check for a win
+
 		totalWinnings, _, bonusPayout, _, _ := CalculateWins(reels, 1, isFreeSpin)
 		if totalWinnings > 0 || bonusPayout > 0 {
 			log.Printf("Generated reels with win: %v", reels)
@@ -161,12 +161,12 @@ func GenerateReelsWithWin(isFreeSpin bool) [][]string {
 	return reels
 }
 
-// GenerateLossReels generates a 5x4 grid with no wins but allows triggering features
+
 func GenerateLossReels(isFreeSpin bool) [][]string {
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 	var reels [][]string
 
-	// Keep generating until no regular wins are found
+
 	for {
 		reels = make([][]string, Reels)
 		for reel := 0; reel < Reels; reel++ {
@@ -185,7 +185,7 @@ func GenerateLossReels(isFreeSpin bool) [][]string {
 			}
 		}
 
-		// Check for no regular wins (but allow bonus payouts)
+
 		totalWinnings, _, _, _, _ := CalculateWins(reels, 1, isFreeSpin)
 		if totalWinnings == 0 {
 			log.Printf("Generated reels with no wins: %v", reels)
@@ -196,19 +196,19 @@ func GenerateLossReels(isFreeSpin bool) [][]string {
 	return reels
 }
 
-// CalculateWins calculates the total payout and win details
+
 func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float64, []WinDetail, float64, int, int) {
 	totalPayout := 0.0
 	var winDetails []WinDetail
 	bonusPayout := 0.0
 
-	// Map to store all unique winning paths
+
 	uniqueWins := make(map[string]WinDetail)
-	// Keep track of which symbol+start combinations we've seen with which counts
+
 	seenCombinations := make(map[string]map[int]bool)
 	var winsMu sync.Mutex
 
-	// Worker pool configuration
+
 	const maxWorkers = 50
 	jobs := make(chan struct {
 		wayIndex int
@@ -217,7 +217,7 @@ func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float6
 	results := make(chan WinDetail, len(WaysToWin))
 	var wg sync.WaitGroup
 
-	// Start workers to identify potential wins
+
 	for w := 0; w < maxWorkers; w++ {
 		wg.Add(1)
 		go func() {
@@ -225,7 +225,7 @@ func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float6
 			for job := range jobs {
 				way := job.way
 
-				// Preallocate slices
+
 				symbols := make([]string, 0, 5)
 				payline := make([]Position, 0, 5)
 
@@ -236,7 +236,7 @@ func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float6
 					payline = append(payline, pos)
 				}
 
-				// Count matching symbols
+
 				firstSymbol := symbols[0]
 				if firstSymbol == string(SymbolBonus) || firstSymbol == string(SymbolMaskReel) {
 					continue
@@ -253,13 +253,13 @@ func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float6
 				}
 
 				if matchCount >= 3 {
-					// Check if this symbol/count has a payout in the paytable
+
 					payoutValue, exists := Paytable[Symbol(firstSymbol)][matchCount]
 					if !exists {
-						continue // Skip if no payout for this combination
+						continue
 					}
 
-					// Calculate payout based on payline and bet multiplier
+
 					payout := float64(payoutValue) * float64(betMultiplier) * Denomination
 					payout = math.Round(payout*100) / 100
 					win := WinDetail{
@@ -274,7 +274,7 @@ func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float6
 		}()
 	}
 
-	// Send jobs to workers
+
 	for wayIndex, way := range WaysToWin {
 		jobs <- struct {
 			wayIndex int
@@ -283,24 +283,24 @@ func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float6
 	}
 	close(jobs)
 
-	// Close the results channel after all workers are done
+
 	go func() {
 		wg.Wait()
 		close(results)
 	}()
 
-	// Process all wins
+
 	for win := range results {
 		if len(win.Positions) < 3 {
 			continue
 		}
 
-		// Create a key for the starting position and symbol
+
 		startKey := fmt.Sprintf("%s|%d,%d",
 			win.Symbol,
 			win.Positions[0].Reel, win.Positions[0].Row)
 
-		// Create a key for the complete path
+
 		var pathKey strings.Builder
 		pathKey.WriteString(win.Symbol)
 		for _, pos := range win.Positions {
@@ -309,12 +309,12 @@ func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float6
 
 		winsMu.Lock()
 
-		// Initialize the count map if it doesn't exist
+
 		if _, exists := seenCombinations[startKey]; !exists {
 			seenCombinations[startKey] = make(map[int]bool)
 		}
 
-		// If we've seen a longer match for this start position, skip this one
+
 		longerMatchExists := false
 		for count := range seenCombinations[startKey] {
 			if count > win.Count {
@@ -324,12 +324,12 @@ func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float6
 		}
 
 		if !longerMatchExists {
-			// If we've seen a shorter match for this start position, remove it
+
 			for count := range seenCombinations[startKey] {
 				if count < win.Count {
 					delete(seenCombinations[startKey], count)
 
-					// Also remove any wins with this start position and shorter count
+
 					for existingPathKey, existingWin := range uniqueWins {
 						if existingWin.Symbol == win.Symbol &&
 							existingWin.Positions[0].Reel == win.Positions[0].Reel &&
@@ -341,17 +341,17 @@ func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float6
 				}
 			}
 
-			// Add this count to the seen combinations
+
 			seenCombinations[startKey][win.Count] = true
 
-			// Add this win to the unique wins
+
 			uniqueWins[pathKey.String()] = win
 		}
 
 		winsMu.Unlock()
 	}
 
-	// Collect all the unique wins
+
 	winsMu.Lock()
 	for _, win := range uniqueWins {
 		log.Printf("Calculating payout: symbol=%s, matchCount=%d, betMultiplier=%d, payout=%v",
@@ -363,11 +363,11 @@ func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float6
 	}
 	winsMu.Unlock()
 
-	// Calculate Free Spin Bonus payout separately
+
 	bonusPositions := GetBonusPositionsOnFirstThreeReels(reels)
 	bonusCount := len(bonusPositions)
 	if bonusCount >= 3 {
-		// Bonus pay is the credit/odds value multiplied by the bet amount
+
 		bonusPayValue := float64(Paytable[SymbolBonus][3])
 		totalBetAmount := float64(betMultiplier*CreditMultiplier) * Denomination
 		bonusPayout = bonusPayValue * totalBetAmount
@@ -376,13 +376,13 @@ func CalculateWins(reels [][]string, betMultiplier int, isFreeSpin bool) (float6
 			bonusCount, bonusPayValue, betMultiplier, totalBetAmount, bonusPayout)
 	}
 
-	// Get mask reel positions
+
 	maskReelPositions := GetMaskReelPositions(reels)
 
 	return totalPayout, winDetails, bonusPayout, len(bonusPositions), len(maskReelPositions)
 }
 
-// GetSymbolPositions finds positions of a specific symbol on the reels
+
 func GetSymbolPositions(reels [][]string, symbol string) []Position {
 	var positions []Position
 
@@ -400,11 +400,11 @@ func GetSymbolPositions(reels [][]string, symbol string) []Position {
 	return positions
 }
 
-// GetBonusPositionsOnFirstThreeReels finds positions of Bonus symbols on reels 1-3 only
+
 func GetBonusPositionsOnFirstThreeReels(reels [][]string) []Position {
 	var positions []Position
 
-	// Only check the first three reels (indices 0-2)
+
 	for reel := 0; reel < 3 && reel < len(reels); reel++ {
 		for row := 0; row < len(reels[reel]); row++ {
 			if reels[reel][row] == string(SymbolBonus) {
@@ -419,11 +419,11 @@ func GetBonusPositionsOnFirstThreeReels(reels [][]string) []Position {
 	return positions
 }
 
-// GetMaskReelPositions finds positions of Mask Reel symbols on reels 3-5
+
 func GetMaskReelPositions(reels [][]string) []Position {
 	var positions []Position
 
-	// Only check reels 3-5 (indices 2-4)
+
 	for reel := 2; reel < 5 && reel < len(reels); reel++ {
 		for row := 0; row < len(reels[reel]); row++ {
 			if reels[reel][row] == string(SymbolMaskReel) {
@@ -438,41 +438,41 @@ func GetMaskReelPositions(reels [][]string) []Position {
 	return positions
 }
 
-// HasBonusOnFirstThreeReels checks if there are at least 3 bonus symbols on the first three reels
+
 func HasBonusOnFirstThreeReels(reels [][]string) bool {
 	bonusCount := 0
 	for reel := 0; reel < 3; reel++ {
 		for row := 0; row < Rows; row++ {
 			if reels[reel][row] == string(SymbolBonus) {
 				bonusCount++
-				break // Only count one per reel
+				break
 			}
 		}
 	}
 	return bonusCount >= 3
 }
 
-// HasMaskReelOnLastThreeReels checks if there are at least 3 mask reel symbols on reels 3-5
+
 func HasMaskReelOnLastThreeReels(reels [][]string) bool {
 	maskCount := 0
 	for reel := 2; reel < 5; reel++ {
 		for row := 0; row < Rows; row++ {
 			if reels[reel][row] == string(SymbolMaskReel) {
 				maskCount++
-				break // Only count one per reel
+				break
 			}
 		}
 	}
 	return maskCount >= 3
 }
 
-// GenerateMaskReelMultiplier generates a random multiplier for the mask reel bonus (2x to 200x)
+
 func GenerateMaskReelMultiplier() int {
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 
-	// Define possible multipliers with weights
+
 	multipliers := []int{5, 10, 15, 20, 50, 100, 200}
-	weights := []float64{0.35, 0.25, 0.15, 0.10, 0.08, 0.05, 0.02} // Adjusted to sum to 1.0, favoring lower multipliers
+	weights := []float64{0.35, 0.25, 0.15, 0.10, 0.08, 0.05, 0.02}
 
 	totalWeight := 0.0
 	for _, weight := range weights {
@@ -489,10 +489,10 @@ func GenerateMaskReelMultiplier() int {
 		}
 	}
 
-	return 2 // Fallback
+	return 2
 }
 
-// GetAllMaskTypes returns all available mask symbol types
+
 func GetAllMaskTypes() []Symbol {
 	return []Symbol{
 		SymbolPurpleMask,
@@ -503,7 +503,7 @@ func GetAllMaskTypes() []Symbol {
 	}
 }
 
-// HasAtLeastOneMaskInEachFirstThreeReels checks if there's at least one mask OR wild in EACH of the first 3 reels
+
 func HasAtLeastOneMaskInEachFirstThreeReels(reels [][]string) bool {
 	maskSymbols := map[string]bool{
 		string(SymbolPurpleMask): true,
@@ -511,14 +511,14 @@ func HasAtLeastOneMaskInEachFirstThreeReels(reels [][]string) bool {
 		string(SymbolGreenMask):  true,
 		string(SymbolYellowMask): true,
 		string(SymbolBlueMask):   true,
-		string(SymbolWild):       true, // Wild can substitute for masks
+		string(SymbolWild):       true,
 	}
 
-	// Check each of the first 3 reels (indices 0, 1, 2)
+
 	for reelIndex := 0; reelIndex < 3; reelIndex++ {
 		hasMaskOrWildInThisReel := false
 
-		// Check each row in this reel
+
 		for _, symbol := range reels[reelIndex] {
 			if maskSymbols[symbol] {
 				hasMaskOrWildInThisReel = true
@@ -527,7 +527,7 @@ func HasAtLeastOneMaskInEachFirstThreeReels(reels [][]string) bool {
 			}
 		}
 
-		// If any of the first 3 reels has no mask or wild, condition is not met
+
 		if !hasMaskOrWildInThisReel {
 			log.Printf("Reel %d has no mask or wild symbols, transformation condition not met", reelIndex)
 			return false
@@ -538,7 +538,7 @@ func HasAtLeastOneMaskInEachFirstThreeReels(reels [][]string) bool {
 	return true
 }
 
-// TransformAllMasksInGrid transforms all mask symbols in the entire 5x4 grid to the specified mask type
+
 func TransformAllMasksInGrid(reels [][]string, targetMask Symbol) [][]string {
 	transformed := make([][]string, len(reels))
 	maskSymbols := map[string]bool{
@@ -554,13 +554,13 @@ func TransformAllMasksInGrid(reels [][]string, targetMask Symbol) [][]string {
 		transformed[i] = make([]string, len(reel))
 		for j, symbol := range reel {
 			if maskSymbols[symbol] {
-				// Transform this mask to the target mask type
+
 				transformed[i][j] = string(targetMask)
 				transformationCount++
 				log.Printf("Transformed mask at reel %d, row %d from %s to %s",
 					i, j, symbol, string(targetMask))
 			} else {
-				// Keep non-mask symbols unchanged
+
 				transformed[i][j] = symbol
 			}
 		}
@@ -570,22 +570,22 @@ func TransformAllMasksInGrid(reels [][]string, targetMask Symbol) [][]string {
 	return transformed
 }
 
-// Add a helper to sanitize MaskReel from reels
+
 func sanitizeMaskReel(reels [][]string) {
 	for i := range reels {
 		for j := range reels[i] {
 			if reels[i][j] == string(SymbolMaskReel) {
-				reels[i][j] = string(SymbolA) // Replace with a regular symbol
+				reels[i][j] = string(SymbolA)
 			}
 		}
 	}
 }
 
-// Update GenerateStage1Scenarios to accept isFreeSpin
+
 func GenerateStage1Scenarios(betMultiplier int, isFreeSpin bool) []Stage1Result {
 	scenarios := make([]Stage1Result, 0, 2)
 
-	// Generate a winning scenario
+
 	winReels := GenerateReelsWithWin(isFreeSpin)
 	if isFreeSpin {
 		sanitizeMaskReel(winReels)
@@ -598,7 +598,7 @@ func GenerateStage1Scenarios(betMultiplier int, isFreeSpin bool) []Stage1Result 
 		WinDetails: winDetails,
 	})
 
-	// Generate a losing scenario
+
 	lossReels := GenerateLossReels(isFreeSpin)
 	if isFreeSpin {
 		sanitizeMaskReel(lossReels)
@@ -615,18 +615,18 @@ func GenerateStage1Scenarios(betMultiplier int, isFreeSpin bool) []Stage1Result 
 	return scenarios
 }
 
-// Update GenerateTransformationScenarios to accept isFreeSpin
+
 func GenerateTransformationScenarios(stage1Reels [][]string, betMultiplier int, isFreeSpin bool) []TransformationResult {
 	maskTypes := GetAllMaskTypes()
 	transformations := make([]TransformationResult, 0, len(maskTypes))
 
 	for _, maskType := range maskTypes {
-		// Transform all masks in the entire grid to this type
+
 		transformedReels := TransformAllMasksInGrid(stage1Reels, maskType)
 		if isFreeSpin {
 			sanitizeMaskReel(transformedReels)
 		}
-		// Calculate wins for this transformation
+
 		winAmount, winDetails, _, _, _ := CalculateWins(transformedReels, betMultiplier, isFreeSpin)
 
 		transformation := TransformationResult{
@@ -644,23 +644,23 @@ func GenerateTransformationScenarios(stage1Reels [][]string, betMultiplier int, 
 	return transformations
 }
 
-// Update GenerateCombinedScenarios to accept isFreeSpin
+
 func GenerateCombinedScenarios(betMultiplier int, isFreeSpin bool) []CombinedScenario {
 	combinedScenarios := make([]CombinedScenario, 0)
 
-	// Generate Stage 1 scenarios
+
 	stage1Scenarios := GenerateStage1Scenarios(betMultiplier, isFreeSpin)
 
 	for _, stage1 := range stage1Scenarios {
-		// Check if transformation condition is met
+
 		if HasAtLeastOneMaskInEachFirstThreeReels(stage1.Reels) {
 			log.Printf("Stage1 win: %v - Transformation condition met, generating transformation scenarios", stage1.WinAmount)
 
-			// Generate all possible transformations for this Stage 1 result
+
 			transformations := GenerateTransformationScenarios(stage1.Reels, betMultiplier, isFreeSpin)
 
 			for _, transform := range transformations {
-				// total win amount to 2 decimal places
+
 				totalWin := math.Round(stage1.WinAmount+transform.WinAmount*100) / 100
 				combined := CombinedScenario{
 					Stage1Win:     stage1.WinAmount,
@@ -681,7 +681,7 @@ func GenerateCombinedScenarios(betMultiplier int, isFreeSpin bool) []CombinedSce
 		} else {
 			log.Printf("Stage1 win: %v - Transformation condition NOT met, no transformation", stage1.WinAmount)
 
-			// No transformation possible for this Stage 1 result
+
 			combined := CombinedScenario{
 				Stage1Win:     stage1.WinAmount,
 				Stage2Win:     0,
@@ -697,7 +697,7 @@ func GenerateCombinedScenarios(betMultiplier int, isFreeSpin bool) []CombinedSce
 		}
 	}
 
-	// Sort scenarios by total win amount (lowest to highest)
+
 	sort.Slice(combinedScenarios, func(i, j int) bool {
 		return combinedScenarios[i].TotalWin < combinedScenarios[j].TotalWin
 	})
@@ -706,14 +706,14 @@ func GenerateCombinedScenarios(betMultiplier int, isFreeSpin bool) []CombinedSce
 	return combinedScenarios
 }
 
-// Update HandleTwoStageMaskTransformation to pass isFreeSpin
+
 func HandleTwoStageMaskTransformation(betMultiplier int, req SpinRequest, rngClient *rng.Client, rtp float64) (CombinedScenario, error) {
 	log.Printf("Starting two-stage mask transformation for free spin %d", req.CurrentFreeSpinIndex+1)
 
-	// Generate all possible combined scenarios (Stage 1 + Stage 2)
+
 	combinedScenarios := GenerateCombinedScenarios(betMultiplier, req.IsFreeSpin)
 
-	// Select the best scenario that RNG approves
+
 	selectedScenario, err := SelectBestScenarioWithRNG(combinedScenarios, rngClient, req, rtp)
 	if err != nil {
 		log.Printf("Error selecting combined scenario: %v", err)
@@ -727,25 +727,25 @@ func HandleTwoStageMaskTransformation(betMultiplier int, req SpinRequest, rngCli
 	return selectedScenario, nil
 }
 
-// SelectBestScenarioWithRNG selects the best combined scenario that RNG approves
+
 func SelectBestScenarioWithRNG(scenarios []CombinedScenario, rngClient *rng.Client, req SpinRequest, rtp float64) (CombinedScenario, error) {
-	
+
 	if len(scenarios) == 0 {
 		return CombinedScenario{}, fmt.Errorf("no scenarios provided")
 	}
 
 	log.Printf("Testing %d combined scenarios with RNG", len(scenarios))
 
-	// Start with the highest total win and work down
+
 	for i := len(scenarios) - 1; i >= 0; i-- {
 		scenario := scenarios[i]
 
-		// Skip scenarios with no total win unless it's our last option
+
 		if scenario.TotalWin == 0 && i > 0 {
 			continue
 		}
 
-		// Calculate payout multiplier for this scenario's total win
+
 		payoutMultiplier := scenario.TotalWin / req.BetAmount
 		if math.IsNaN(payoutMultiplier) || math.IsInf(payoutMultiplier, 0) {
 			payoutMultiplier = 0
@@ -755,9 +755,7 @@ func SelectBestScenarioWithRNG(scenarios []CombinedScenario, rngClient *rng.Clie
 			scenario.Stage1Win, scenario.Stage2Win, scenario.TotalWin,
 			scenario.HasTransform, scenario.MaskType, payoutMultiplier)
 
-	
 
-		// Ask RNG if we can award this total win amount
 		rngResp, err := rngClient.GetOutcome(
 			req.ClientID, req.GameID, req.PlayerID, req.BetID,
 			rtp, payoutMultiplier, req.BetAmount,
@@ -766,7 +764,7 @@ func SelectBestScenarioWithRNG(scenarios []CombinedScenario, rngClient *rng.Clie
 		)
 		if err != nil {
 			log.Printf("RNG call failed for combined scenario (total: %v): %v", scenario.TotalWin, err)
-			continue // Try next scenario
+			continue
 		}
 
 		log.Printf("RNG response for combined scenario (total: %v): outcome=%s, winAmount=%v",
@@ -782,7 +780,7 @@ func SelectBestScenarioWithRNG(scenarios []CombinedScenario, rngClient *rng.Clie
 			scenario.Stage1Win, scenario.Stage2Win, scenario.TotalWin)
 	}
 
-	// If all scenarios were rejected, use the lowest/no-win scenario
+
 	selectedScenario := scenarios[0]
 	log.Printf("All combined scenarios rejected by RNG, using lowest scenario: Stage1=%v, Stage2=%v, Total=%v",
 		selectedScenario.Stage1Win, selectedScenario.Stage2Win, selectedScenario.TotalWin)

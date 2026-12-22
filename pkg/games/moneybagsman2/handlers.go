@@ -14,7 +14,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-// / SpinHandler handles the /spin/moneybagsman2 endpoint
+
 func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	var req SpinRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -25,7 +25,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate request
+
 	if err := validateRequest(req.ClientID, req.GameID, req.PlayerID, req.BetID, req.BetAmount, req.IsFreeSpin, req.FreeSpinOption, req.CurrentFreeSpinIndex, req.RemainingFreeSpins, req.FreeSpinMultiplier, req.ExtraBonusMultiplier); err != nil {
 		log.Printf("Request validation failed: %v", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -34,29 +34,29 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Map bet amount to multiplier
+
 	betMultiplier := BetAmountToMultiplier[req.BetAmount]
 
-	// Generate reels with a guaranteed win
+
 	reels := GenerateReelsWithWin()
 
-	// Calculate multiplier for free spins, including the extra bonus multiplier effect
+
 	effectiveMultiplier := req.FreeSpinMultiplier
 	if req.IsFreeSpin && req.ExtraBonusMultiplier > 0 {
-		// Apply the extra bonus multiplier to the free spin multiplier
+
 		effectiveMultiplier *= (req.ExtraBonusMultiplier)
 		log.Printf("Applied extra bonus multiplier: base=%d, extra=%d, effective=%d",
 			req.FreeSpinMultiplier, req.ExtraBonusMultiplier, effectiveMultiplier)
 	}
 
-	// Calculate winnings using the effective multiplier
+
 	totalWinnings, winDetails := CalculateWins(reels, betMultiplier, effectiveMultiplier, req.IsFreeSpin)
 	log.Printf("Initial calculation: totalWinnings=%v, winDetails=%v", totalWinnings, winDetails)
 
-	// Select correct clients for this request
+
 	rngClient, settingsClient := rg.getClientsForRequest(c)
 
-	// Calculate payout multiplier (corrected formula: total_win / bet_amount)
+
 	payoutMultiplier := totalWinnings / req.BetAmount
 	if math.IsNaN(payoutMultiplier) || math.IsInf(payoutMultiplier, 0) {
 		payoutMultiplier = 0
@@ -64,18 +64,18 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	}
 	log.Printf("Payout multiplier: %v", payoutMultiplier)
 
-	// Get RTP
+
 	rtp, settingsErr := settingsClient.GetRTP(req.ClientID, req.GameID, req.PlayerID)
 	if settingsErr != nil {
 		log.Printf("Failed to get RTP: %v", settingsErr)
 		rtp = 0.9
 		log.Printf("Using default RTP: %v", rtp)
 
-		// Capture values from context before starting goroutine
+
 		origin := c.Get("Origin")
 		log.Printf("🫠🫠Origin received: %v", origin)
 
-		// Send to Joe's endpoint with environment-aware label
+
 		go func() {
 			label := "rng"
 			if len(origin) > 0 && (strings.Contains(strings.ToLower(origin), "test") || origin == "") {
@@ -135,14 +135,14 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		}
 	}
 
-	// Get IP address and user agent from request
+
 	ip := c.IP()
 	userAgent := c.Get("User-Agent")
 
 	log.Printf("✅IP: %v", ip)
 	log.Printf("✅User-Agent: %v", userAgent)
 
-	// Call RNG
+
 	var rngResp rng.Response
 	var rngErr error
 	if settingsErr == nil {
@@ -159,11 +159,11 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	if rngErr != nil {
 		log.Printf("RNG API failed - sending Joe notification")
 
-		// Capture values from context before starting goroutine
+
 		origin := c.Get("Origin")
 		log.Printf("🫠🫠Origin received: %v", origin)
 
-		// Send to Joe's endpoint with environment-aware label
+
 		go func() {
 			label := "rng"
 			if len(origin) > 0 && (strings.Contains(strings.ToLower(origin), "test") || origin == "") {
@@ -232,18 +232,18 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	log.Printf("RTP retrieved: %v", rtp)
 	log.Printf("RNG response: %v", rngResp)
 
-	// Adjust outcome based on RNG
+
 	if rngResp.PrefOutcome == "loss" {
 		log.Printf("RNG determined a loss outcome")
 		reels = GenerateLossReels()
 		totalWinnings = 0
 		winDetails = nil
 
-		// Capture values from context before starting goroutine
+
 		origin := c.Get("Origin")
 		log.Printf("🫠🫠Origin received: %v", origin)
 
-		// Send loss update to Mosomi's endpoint with environment-aware URL
+
 		go func() {
 			mosomiEndpoint := "https://admin-api.ibibe.africa/api/v1/update_loss"
 			if len(origin) > 0 && (strings.Contains(strings.ToLower(origin), "test") || origin == "") {
@@ -279,10 +279,10 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		}()
 	}
 
-	// Count Scatters and check for Free Spin Bonus trigger/retrigger
+
 	scatterCount := CountScatters(reels)
 
-	// Collect scatter positions
+
 	var scatterPositions []Position
 	for reel := 0; reel < Reels; reel++ {
 		for row := 0; row < Rows; row++ {
@@ -309,11 +309,11 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		}
 	}
 
-	// Update Free Spin state
+
 	remainingFreeSpins := req.RemainingFreeSpins
 	totalFreeSpinsAwarded := req.TotalFreeSpinsAwarded
 	if freeSpinTriggered {
-		// Will be set after the player selects an option
+
 		remainingFreeSpins = 0
 		totalFreeSpinsAwarded = 0
 	} else if freeSpinRetriggered {
@@ -326,29 +326,29 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		}
 	}
 
-	// Update free spin index and remaining spins
+
 	currentFreeSpinIndex := req.CurrentFreeSpinIndex
 	freeSpinMultiplier := req.FreeSpinMultiplier
 	if req.IsFreeSpin {
 		currentFreeSpinIndex++
 		remainingFreeSpins--
 
-		// Update multiplier based on option
+
 		if req.FreeSpinOption > 0 {
 			option := FreeSpinOptions[req.FreeSpinOption]
 
-			// For option 5, multiplier is fixed at the initial value (50)
+
 			if req.FreeSpinOption == 5 {
 				freeSpinMultiplier = option.InitialMultiplier
 			} else {
-				// For options 1-4, calculate the multiplier based on the current spin index
+
 				freeSpinMultiplier = option.InitialMultiplier + (currentFreeSpinIndex)*option.MultiplierIncrease
 			}
 		}
 	}
 	log.Printf("Free Spin state updated: remainingFreeSpins=%d, totalFreeSpinsAwarded=%d, currentFreeSpinIndex=%d, freeSpinMultiplier=%d", remainingFreeSpins, totalFreeSpinsAwarded, currentFreeSpinIndex, freeSpinMultiplier)
 
-	// Check if Free Spin Bonus has ended
+
 	isFreeSpin := req.IsFreeSpin
 	if req.IsFreeSpin && remainingFreeSpins <= 0 {
 		isFreeSpin = false
@@ -379,7 +379,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	})
 }
 
-// SelectFreeSpinOptionHandler handles the /select-free-spin-option/moneybagsman2 endpoint
+
 func (rg *RouteGroup) SelectFreeSpinOptionHandler(c *fiber.Ctx) error {
 	var req SelectFreeSpinOptionRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -390,10 +390,10 @@ func (rg *RouteGroup) SelectFreeSpinOptionHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate request
+
 	if err := validateSelectFreeSpinOptionRequest(req.ClientID, req.GameID, req.PlayerID, req.Option, req.ExtraBonusMultiplier); err != nil {
 		log.Printf("Request validation failed: %v", err)
-		// If option is invalid, default to Option 1 (as per paytable rules)
+
 		if req.Option < 1 || req.Option > 5 {
 			log.Printf("Invalid option %d, defaulting to Option 1", req.Option)
 			req.Option = 1
@@ -405,7 +405,7 @@ func (rg *RouteGroup) SelectFreeSpinOptionHandler(c *fiber.Ctx) error {
 		}
 	}
 
-	// Get the Free Spin Bonus option
+
 	option, exists := FreeSpinOptions[req.Option]
 	if !exists {
 		log.Printf("Invalid Free Spin Bonus option: %d", req.Option)
@@ -415,7 +415,7 @@ func (rg *RouteGroup) SelectFreeSpinOptionHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// No longer apply extra bonus multiplier to the number of spins
+
 	totalSpins := option.TotalSpins
 
 	initialMultiplier := option.InitialMultiplier
@@ -427,11 +427,11 @@ func (rg *RouteGroup) SelectFreeSpinOptionHandler(c *fiber.Ctx) error {
 		TotalFreeSpins:       totalSpins,
 		InitialMultiplier:    initialMultiplier,
 		MaxFreeSpins:         option.MaxSpins,
-		ExtraBonusMultiplier: req.ExtraBonusMultiplier, // Send this back to be used in free spins
+		ExtraBonusMultiplier: req.ExtraBonusMultiplier,
 	})
 }
 
-// validateRequest validates the /spin request fields
+
 func validateRequest(clientID, gameID, playerID, betID string, betAmount float64, isFreeSpin bool, freeSpinOption, currentFreeSpinIndex, remainingFreeSpins, freeSpinMultiplier, extraBonusMultiplier int) error {
 	if clientID == "" {
 		return fmt.Errorf("client_id is required")
@@ -468,7 +468,7 @@ func validateRequest(clientID, gameID, playerID, betID string, betAmount float64
 	return nil
 }
 
-// validateSelectFreeSpinOptionRequest validates the /select-free-spin-option request fields
+
 func validateSelectFreeSpinOptionRequest(clientID, gameID, playerID string, option, extraBonusMultiplier int) error {
 	if clientID == "" {
 		return fmt.Errorf("client_id is required")
@@ -488,7 +488,7 @@ func validateSelectFreeSpinOptionRequest(clientID, gameID, playerID string, opti
 	return nil
 }
 
-// isValidBetAmount checks if the bet amount is valid
+
 func isValidBetAmount(amount float64) bool {
 	validAmounts := []float64{5,10,50,100}
 	for _, valid := range validAmounts {

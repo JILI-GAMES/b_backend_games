@@ -5,22 +5,22 @@ import (
 	"math"
 )
 
-// FormatCurrency formats a float as currency with 2 decimal places
+
 func FormatCurrency(amount float64) string {
 	return fmt.Sprintf("%.2f", amount)
 }
 
-// RoundToTwo rounds a float to 2 decimal places
+
 func RoundToTwo(amount float64) float64 {
 	return math.Round(amount*100) / 100
 }
 
-// GetCardDisplayName returns a user-friendly card name
+
 func GetCardDisplayName(card string) string {
 	return card
 }
 
-// GetProbabilityForBet returns the win probability for a bet choice
+
 func GetProbabilityForBet(currentValue int, betChoice string, position int) float64 {
 	remainingCards := 52.0 - float64(position) - 1.0
 
@@ -43,14 +43,14 @@ func GetProbabilityForBet(currentValue int, betChoice string, position int) floa
 		return 3.0 / remainingCards
 
 	case "higher_or_same":
-		higherOrSameCards := 3.0 // Same cards
+		higherOrSameCards := 3.0
 		if currentValue < 13 {
 			higherOrSameCards += float64((13 - currentValue) * 4)
 		}
 		return higherOrSameCards / remainingCards
 
 	case "lower_or_same":
-		lowerOrSameCards := 3.0 // Same cards
+		lowerOrSameCards := 3.0
 		if currentValue > 1 {
 			lowerOrSameCards += float64((currentValue - 1) * 4)
 		}
@@ -61,7 +61,7 @@ func GetProbabilityForBet(currentValue int, betChoice string, position int) floa
 	}
 }
 
-// GetProbabilityText returns human-readable probability text
+
 func GetProbabilityText(currentValue int, betChoice string, position int) string {
 	probability := GetProbabilityForBet(currentValue, betChoice, position)
 	if probability == 0 {
@@ -70,7 +70,7 @@ func GetProbabilityText(currentValue int, betChoice string, position int) string
 	return fmt.Sprintf("%.1f%% chance", probability*100)
 }
 
-// GetPayoutText returns human-readable payout text
+
 func GetPayoutText(multiplier float64) string {
 	if multiplier <= 0 {
 		return "No payout"
@@ -78,18 +78,18 @@ func GetPayoutText(multiplier float64) string {
 	return fmt.Sprintf("%.2fx multiplier", multiplier)
 }
 
-// IsGameWinnable checks if the game can still be won
+
 func IsGameWinnable(gameState GameState) bool {
 	if gameState.IsGameOver {
 		return false
 	}
 
-	// Check if we have cards remaining
+
 	deck := GenerateDeck(gameState.Seed)
 	return gameState.Position < len(deck)-1
 }
 
-// GetGameProgress returns the progress through the deck
+
 func GetGameProgress(gameState GameState) (int, int, float64) {
 	deck := GenerateDeck(gameState.Seed)
 	totalCards := len(deck)
@@ -99,7 +99,7 @@ func GetGameProgress(gameState GameState) (int, int, float64) {
 	return currentPosition, totalCards, progressPercent
 }
 
-// GetRiskLevel returns a risk assessment for the current win amount
+
 func GetRiskLevel(winAmount float64) string {
 	if winAmount <= 5 {
 		return "Low Risk"
@@ -112,15 +112,15 @@ func GetRiskLevel(winAmount float64) string {
 	}
 }
 
-// GetCardString helper function to convert value back to card string for testing
+
 func GetCardString(value int) string {
 	if value < 1 || value > 13 {
 		return ""
 	}
-	return ranks[value-1] + "♠" // Default to spades for value conversion
+	return ranks[value-1] + "♠"
 }
 
-// getHighestMultiplier returns the highest multiplier from a slice of BetOptions
+
 func getHighestMultiplier(options []BetOption) float64 {
 	highest := 0.0
 	for _, option := range options {

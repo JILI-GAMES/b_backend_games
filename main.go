@@ -36,40 +36,40 @@ import (
 )
 
 func main() {
-	// Load both production and test configs
+
 	prodCfg, testCfg := config.LoadAll()
 
-	// Initialize encryption keys
+
 	if err := security.Initialize(); err != nil {
 		log.Fatalf("Failed to initialize encryption: %v", err)
 	}
 
-	// Set up logging with lumberjack for daily rotation and 1 day retention (use prod config for log file)
+
 	log.SetOutput(&lumberjack.Logger{
 		Filename:  prodCfg.LogFile,
-		MaxAge:    30,    // days to keep
-		LocalTime: true, // use local time for file names
+		MaxAge:    30,
+		LocalTime: true,
 	})
 
-	// Create both prod and test clients
+
 	rngClientProd := rng.NewClient(prodCfg.RNGServiceURL)
 	settingsClientProd := settings.NewClient(prodCfg.SettingsServiceURL)
 
 	rngClientTest := rng.NewClient(testCfg.RNGServiceURL)
 	settingsClientTest := settings.NewClient(testCfg.SettingsServiceURL)
 
-	// Create Telegram client (use prod config for credentials)
+
 	telegramClient := telegram.NewClient(prodCfg.TelegramBotToken, prodCfg.TelegramChatID)
 
-	// Create fiber app
+
 	app := fiber.New(fiber.Config{
 		ErrorHandler: customErrorHandler,
 	})
 
-	// Add middleware
+
 	app.Use(recover.New())
 
-	// Add CORS middleware
+
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:     "*",
 		AllowMethods:     "GET,POST,PUT,DELETE,OPTIONS",
@@ -85,7 +85,7 @@ func main() {
 		Output:     os.Stdout,
 	}))
 
-	// Register routes for individual games, passing both sets of clients
+
 	superaceRoutes := superace_deluxe.NewRouteGroup(rngClientProd, settingsClientProd, rngClientTest, settingsClientTest)
 	superaceRoutes.Register(app)
 
@@ -134,7 +134,7 @@ func main() {
 	onepieceRoutes := onepiece.NewRouteGroup(rngClientProd, settingsClientProd, rngClientTest, settingsClientTest, telegramClient)
 	onepieceRoutes.Register(app)
 
-	// Add a simple status endpoint
+
 	app.Get("/status", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"status": "ok",
@@ -159,17 +159,17 @@ func main() {
 		})
 	})
 
-	// Start the server
+
 	port := prodCfg.ServerPort
 	log.Printf("Starting server on port %s", port)
 	log.Fatal(app.Listen(":" + port))
 }
 
-// Custom error handler
+
 func customErrorHandler(c *fiber.Ctx, err error) error {
 	code := fiber.StatusInternalServerError
 
-	// Handle common errors with appropriate status codes
+
 	if e, ok := err.(*fiber.Error); ok {
 		code = e.Code
 	}

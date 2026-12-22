@@ -1,6 +1,6 @@
 package blossomsofwealth
 
-// Symbol type
+
 type Symbol string
 
 const (
@@ -17,13 +17,13 @@ const (
     SymbolWild           Symbol = "Wild"
 )
 
-// Position represents a position on the reel grid
+
 type Position struct {
     Reel int `json:"reel"`
     Row  int `json:"row"`
 }
 
-// WinDetail represents a single winning combination
+
 type WinDetail struct {
     Symbol    string     `json:"symbol"`
     Count     int        `json:"count"`
@@ -31,7 +31,7 @@ type WinDetail struct {
     Positions []Position `json:"positions"`
 }
 
-// SpinRequest represents the request body for the /spin endpoint
+
 type SpinRequest struct {
     BetAmount            float64 `json:"bet_amount"`
     IsFreeSpin           bool    `json:"is_free_spin"`
@@ -45,7 +45,7 @@ type SpinRequest struct {
     BetID                string  `json:"bet_id"`
 }
 
-// SpinResponse represents the response body for the /spin endpoint
+
 type SpinResponse struct {
     Reels                 [][]string  `json:"reels"`
     WinAmount             float64     `json:"win_amount"`

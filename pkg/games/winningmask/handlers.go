@@ -9,7 +9,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-// SpinHandler handles the /spin/winningmask endpoint
+
 func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	var req SpinRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -20,7 +20,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Get bet multiplier from bet amount
+
 	betMultiplier, err := getBetMultiplierFromAmount(req.BetAmount)
 	if err != nil {
 		log.Printf("Invalid bet amount: %v", err)
@@ -30,7 +30,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate request
+
 	if err := validateRequest(req.ClientID, req.GameID, req.PlayerID, req.BetID, req.BetAmount, req.IsFreeSpin); err != nil {
 		log.Printf("Request validation failed: %v", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -39,10 +39,10 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Select correct clients for this request
+
 	rngClient, settingsClient := rg.getClientsForRequest(c)
 
-	// Get RTP
+
 	rtp, err := settingsClient.GetRTP(req.ClientID, req.GameID, req.PlayerID)
 	if err != nil {
 		log.Printf("Failed to get RTP: %v", err)
@@ -58,7 +58,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	if req.IsFreeSpin {
 		log.Printf("Processing free spin %d with two-stage mask transformation logic", req.CurrentFreeSpinIndex+1)
 
-		// Handle two-stage mask transformation for free spins
+
 		selectedScenario, err := HandleTwoStageMaskTransformation(betMultiplier, req, rngClient, rtp)
 		if err != nil {
 			log.Printf("Error in two-stage mask transformation: %v", err)
@@ -68,32 +68,32 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 			})
 		}
 
-		// Build response from selected scenario
+
 		response = SpinResponse{
-			// Stage 1 Results
+
 			Stage1Reels:      selectedScenario.Stage1Reels,
 			Stage1WinAmount:  selectedScenario.Stage1Win,
 			Stage1WinDetails: selectedScenario.Stage1Details,
 
-			// Stage 2 Results (if transformation occurred)
+
 			Stage2WinAmount:  selectedScenario.Stage2Win,
 			Stage2WinDetails: selectedScenario.Stage2Details,
 
-			// Combined Results
+
 			TotalWinAmount:         selectedScenario.TotalWin,
 			MaskTransformationUsed: selectedScenario.HasTransform,
 
-			// Basic game info
+
 			BetAmount:     req.BetAmount,
 			BetMultiplier: betMultiplier,
 		}
 
-		// Add Stage 2 reels and mask type if transformation occurred
+
 		if selectedScenario.HasTransform {
 			response.Stage2Reels = selectedScenario.Stage2Reels
 			response.SelectedMaskType = selectedScenario.MaskType
 
-			// Filter Stage2WinDetails and Stage2WinAmount to only include wins for the selected mask type
+
 			filteredDetails := []WinDetail{}
 			total := 0.0
 			for _, wd := range selectedScenario.Stage2Details {
@@ -116,14 +116,14 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	} else {
 		log.Printf("Processing regular base game spin")
 
-		// Generate reels with a guaranteed win for base game
+
 		reels := GenerateReelsWithWin(false)
 
-		// Calculate winnings for base game (no mask transformation in base game)
+
 		totalWinnings, winDetails, _, _, _ := CalculateWins(reels, betMultiplier, false)
 		log.Printf("Base game calculation: totalWinnings=%v, winDetails=%v", totalWinnings, winDetails)
 
-		// Calculate payout multiplier (total_win / bet_amount)
+
 		payoutMultiplier := totalWinnings / req.BetAmount
 		if math.IsNaN(payoutMultiplier) || math.IsInf(payoutMultiplier, 0) {
 			payoutMultiplier = 0
@@ -131,14 +131,14 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		}
 		log.Printf("Payout multiplier: %v", payoutMultiplier)
 
-		// Get IP address and user agent from request
+
 		ip := c.IP()
 		userAgent := c.Get("User-Agent")
 
 		log.Printf("✅IP: %v", ip)
 		log.Printf("✅User-Agent: %v", userAgent)
 
-		// Call RNG for base game
+
 		rngResp, err := rngClient.GetOutcome(req.ClientID, req.GameID, req.PlayerID, req.BetID, rtp, payoutMultiplier, req.BetAmount, ip, userAgent, false)
 		if err != nil {
 			log.Printf("Failed to call RNG API: %v", err)
@@ -149,7 +149,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		}
 		log.Printf("RNG response: %v", rngResp)
 
-		// Adjust outcome based on RNG for base game
+
 		if rngResp.PrefOutcome == "loss" {
 			log.Printf("RNG determined a loss outcome")
 			reels = GenerateLossReels(false)
@@ -157,37 +157,37 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 			winDetails = nil
 		}
 
-		// Build response for base game
+
 		response = SpinResponse{
-			// For base game, Stage1 is the only stage
+
 			Stage1Reels:      reels,
 			Stage1WinAmount:  totalWinnings,
 			Stage1WinDetails: winDetails,
 
-			// No Stage2 for base game
+
 			Stage2WinAmount:  0,
 			Stage2WinDetails: nil,
 
-			// Combined is same as Stage1 for base game
+
 			TotalWinAmount:         totalWinnings,
 			MaskTransformationUsed: false,
 
-			// Basic game info
+
 			BetAmount:     req.BetAmount,
 			BetMultiplier: betMultiplier,
 		}
 	}
 
-	// Get positions of bonus and mask reel symbols from Stage1 reels
+
 	bonusPositions := GetSymbolPositions(response.Stage1Reels, string(SymbolBonus))
 	maskReelPositions := GetMaskReelPositions(response.Stage1Reels)
 
-	// Check for bonus triggers (based on Stage1 reels)
+
 	freeSpinTriggered := false
 	freeSpinRetriggered := false
 	maskReelTriggered := false
 
-	// Check for Free Spin Bonus trigger (3+ bonus symbols on reels 1-3)
+
 	if HasBonusOnFirstThreeReels(response.Stage1Reels) {
 		if !req.IsFreeSpin {
 			freeSpinTriggered = true
@@ -198,14 +198,13 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		}
 	}
 
-	// Check for Mask Reel Bonus trigger (3+ mask symbols on reels 3-5)
-	// Note: Mask Reel Bonus does not appear in Free Spin Bonus
+
 	if !req.IsFreeSpin && HasMaskReelOnLastThreeReels(response.Stage1Reels) {
 		maskReelTriggered = true
 		log.Printf("Mask Reel Bonus triggered")
 	}
 
-	// Calculate bonus payout from Stage1 reels
+
 	bonusWinAmount := 0.0
 	if len(bonusPositions) >= 3 {
 		bonusPayValue := float64(Paytable[SymbolBonus][3])
@@ -216,35 +215,35 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 			len(bonusPositions), bonusPayValue, betMultiplier, totalBetAmount, bonusWinAmount)
 	}
 
-	// Update Free Spin state
+
 	remainingFreeSpins := req.RemainingFreeSpins
 	totalFreeSpinsAwarded := req.TotalFreeSpinsAwarded
 
-	// Handle free spin triggering
+
 	if freeSpinTriggered {
 		remainingFreeSpins = FreeSpinCount
 		totalFreeSpinsAwarded = FreeSpinCount
 	}
 
-	// Handle free spin retriggering
+
 	if freeSpinRetriggered {
 		remainingFreeSpins += FreeSpinCount
 		totalFreeSpinsAwarded += FreeSpinCount
 
-		// Cap at maximum free spins
+
 		if remainingFreeSpins > MaxTotalFreeSpins {
 			remainingFreeSpins = MaxTotalFreeSpins
 		}
 	}
 
-	// Update free spin index and remaining spins
+
 	currentFreeSpinIndex := req.CurrentFreeSpinIndex
 	if req.IsFreeSpin {
 		currentFreeSpinIndex++
 		remainingFreeSpins--
 	}
 
-	// Check if Free Spin Bonus has ended
+
 	isFreeSpin := req.IsFreeSpin
 	if req.IsFreeSpin && remainingFreeSpins <= 0 {
 		isFreeSpin = false
@@ -254,7 +253,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 		log.Printf("Free Spin Bonus ended")
 	}
 
-	// Complete the response with bonus and state information
+
 	response.BonusCount = len(bonusPositions)
 	response.BonusWinAmount = bonusWinAmount
 	response.BonusPositions = bonusPositions
@@ -275,7 +274,7 @@ func (rg *RouteGroup) SpinHandler(c *fiber.Ctx) error {
 	return c.JSON(response)
 }
 
-// MaskReelBonusHandler handles the /mask-reel-bonus/winningmask endpoint
+
 func (rg *RouteGroup) MaskReelBonusHandler(c *fiber.Ctx) error {
 	var req MaskReelBonusRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -286,7 +285,7 @@ func (rg *RouteGroup) MaskReelBonusHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate request
+
 	if err := validateMaskReelBonusRequest(req.ClientID, req.GameID, req.PlayerID, req.BetID, req.BetAmount); err != nil {
 		log.Printf("Request validation failed: %v", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -295,10 +294,10 @@ func (rg *RouteGroup) MaskReelBonusHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Select correct clients for this request
+
 	rngClient, settingsClient := rg.getClientsForRequest(c)
 
-	// Get RTP for mask bonus
+
 	rtp, err := settingsClient.GetRTP(req.ClientID, req.GameID, req.PlayerID)
 	if err != nil {
 		log.Printf("Failed to get RTP for mask bonus: %v", err)
@@ -308,25 +307,25 @@ func (rg *RouteGroup) MaskReelBonusHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Generate potential mask multiplier (2x to 200x)
+
 	potentialMultiplier := GenerateMaskReelMultiplier()
 	potentialWinAmount := float64(potentialMultiplier) * req.BetAmount
 	potentialWinAmount = math.Round(potentialWinAmount*100) / 100
 
-	// Calculate payout multiplier for RNG
+
 	payoutMultiplier := potentialWinAmount / req.BetAmount
 
 	log.Printf("Mask Reel Bonus RNG call: potentialMultiplier=%d, potentialWin=%v, payoutMultiplier=%v",
 		potentialMultiplier, potentialWinAmount, payoutMultiplier)
 
-	// Get IP address and user agent from request
+
 	ip := c.IP()
 	userAgent := c.Get("User-Agent")
 
 	log.Printf("✅IP: %v", ip)
-	log.Printf("✅User-Agent: %v", userAgent)	
+	log.Printf("✅User-Agent: %v", userAgent)
 
-	// Call RNG to determine if we can award the full multiplier
+
 	rngResp, err := rngClient.GetOutcome(req.ClientID, req.GameID, req.PlayerID, req.BetID, rtp, payoutMultiplier, req.BetAmount, ip, userAgent, false)
 	if err != nil {
 		log.Printf("Failed to call RNG API for mask bonus: %v", err)
@@ -342,12 +341,12 @@ func (rg *RouteGroup) MaskReelBonusHandler(c *fiber.Ctx) error {
 	var actualWinAmount float64
 
 	if rngResp.PrefOutcome == "win" {
-		// Award the full potential multiplier
+
 		actualMultiplier = potentialMultiplier
 		actualWinAmount = potentialWinAmount
 		log.Printf("RNG approved full mask bonus: multiplier=%d, winAmount=%v", actualMultiplier, actualWinAmount)
 	} else {
-		// Award minimum multiplier (5x or 10x)
+
 		minMultipliers := []int{5, 10}
 		actualMultiplier = minMultipliers[rand.Intn(len(minMultipliers))]
 		actualWinAmount = float64(actualMultiplier) * req.BetAmount
@@ -361,7 +360,7 @@ func (rg *RouteGroup) MaskReelBonusHandler(c *fiber.Ctx) error {
 	})
 }
 
-// getBetMultiplierFromAmount converts bet amount to bet multiplier
+
 func getBetMultiplierFromAmount(betAmount float64) (int, error) {
 	multiplier, exists := BetAmountMap[betAmount]
 	if !exists {
@@ -370,7 +369,7 @@ func getBetMultiplierFromAmount(betAmount float64) (int, error) {
 	return multiplier, nil
 }
 
-// validateRequest validates the /spin request fields
+
 func validateRequest(clientID, gameID, playerID, betID string, betAmount float64, isFreeSpin bool) error {
 	if clientID == "" {
 		return fmt.Errorf("client_id is required")
@@ -390,7 +389,7 @@ func validateRequest(clientID, gameID, playerID, betID string, betAmount float64
 	return nil
 }
 
-// validateMaskReelBonusRequest validates the /mask-reel-bonus request fields
+
 func validateMaskReelBonusRequest(clientID, gameID, playerID, betID string, betAmount float64) error {
 	if clientID == "" {
 		return fmt.Errorf("client_id is required")
@@ -410,7 +409,7 @@ func validateMaskReelBonusRequest(clientID, gameID, playerID, betID string, betA
 	return nil
 }
 
-// isValidBetAmount checks if the bet amount is valid
+
 func isValidBetAmount(amount float64) bool {
 	validAmounts := []float64{5,10,50,100}
 	for _, valid := range validAmounts {

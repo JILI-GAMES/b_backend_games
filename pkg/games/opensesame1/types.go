@@ -1,6 +1,6 @@
 package opensesame1
 
-// Symbol type
+
 type Symbol string
 
 const (
@@ -19,13 +19,13 @@ const (
     SymbolFreeSpins  Symbol = "FreeSpins"
 )
 
-// Position represents a position on the reel grid
+
 type Position struct {
     Reel int `json:"reel"`
     Row  int `json:"row"`
 }
 
-// WinDetail represents a single winning combination
+
 type WinDetail struct {
     Symbol    string     `json:"symbol"`
     Count     int        `json:"count"`
@@ -33,9 +33,9 @@ type WinDetail struct {
     Positions []Position `json:"positions"`
 }
 
-// SpinRequest represents the request body for the /spin endpoint
+
 type SpinRequest struct {
-    BetAmount            float64 `json:"bet_amount"`      // Now using bet_amount instead of bet_multiplier
+    BetAmount            float64 `json:"bet_amount"`
     IsFreeSpin           bool    `json:"is_free_spin"`
     CurrentFreeSpinIndex int     `json:"current_free_spin_index"`
     RemainingFreeSpins   int     `json:"remaining_free_spins"`
@@ -47,7 +47,7 @@ type SpinRequest struct {
     BetID                string  `json:"bet_id"`
 }
 
-// SpinResponse represents the response body for the /spin endpoint
+
 type SpinResponse struct {
     Reels                [][]string  `json:"reels"`
     WinAmount            float64     `json:"win_amount"`
@@ -65,11 +65,11 @@ type SpinResponse struct {
     CurrentFreeSpinIndex int         `json:"current_free_spin_index"`
     FreeSpinMultiplier   int         `json:"free_spin_multiplier"`
     TotalFreeSpinsAwarded int        `json:"total_free_spins_awarded"`
-    BetAmount            float64     `json:"bet_amount"`  // Added to response for clarity
-    BetMultiplier        int         `json:"bet_multiplier"` // Still include this in response for reference
+    BetAmount            float64     `json:"bet_amount"`
+    BetMultiplier        int         `json:"bet_multiplier"`
 }
 
-// SelectOptionRequest represents the request body for the /select-free-spin-option endpoint
+
 type SelectOptionRequest struct {
     ChestIndex  int    `json:"chest_index"`
     LampIndex   int    `json:"lamp_index"`
@@ -79,7 +79,7 @@ type SelectOptionRequest struct {
     BetID       string `json:"bet_id"`
 }
 
-// SelectOptionResponse represents the response body for the /select-free-spin-option endpoint
+
 type SelectOptionResponse struct {
     FreeSpinCount     int `json:"free_spin_count"`
     FreeSpinMultiplier int `json:"free_spin_multiplier"`

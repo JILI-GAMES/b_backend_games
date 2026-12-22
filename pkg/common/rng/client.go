@@ -10,12 +10,12 @@ import (
 	"github.com/google/uuid"
 )
 
-// Client for RNG service
+
 type Client struct {
 	ServiceURL string
 }
 
-// NewClient creates a new RNG client
+
 func NewClient(serviceURL string) *Client {
 	return &Client{
 		ServiceURL: serviceURL,
@@ -42,7 +42,7 @@ type Response struct {
 	WinProb     float64 `json:"win_prob"`
 }
 
-// GetOutcome calls the RNG service and returns the outcome
+
 func (c *Client) GetOutcome(clientID, gameID, playerID, betID string, rtp, payoutMultiplier, betAmount float64, ipAddress string, userAgent string, featureBuy bool) (Response, error) {
 	reqBody, err := json.Marshal(Request{
 		ClientID:         clientID,

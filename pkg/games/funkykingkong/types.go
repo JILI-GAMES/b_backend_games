@@ -1,6 +1,6 @@
 package funkykingkong
 
-// Symbol represents a symbol on the reels
+
 type Symbol string
 
 const (
@@ -14,17 +14,17 @@ const (
 	Symbol1BAR    Symbol = "1BAR"
 )
 
-// SpinRequest represents the request body for the /spin endpoint
+
 type SpinRequest struct {
 	ClientID  string  `json:"client_id"`
 	GameID    string  `json:"game_id"`
 	PlayerID  string  `json:"player_id"`
 	BetID     string  `json:"bet_id"`
 	BetAmount float64 `json:"bet_amount"`
-	BetLevel  int     `json:"bet_level"` // 1, 2, or 3 (paytable selection)
+	BetLevel  int     `json:"bet_level"`
 }
 
-// SpinResponse represents the response body for the /spin endpoint
+
 type SpinResponse struct {
 	Status             string   `json:"status"`
 	Message            string   `json:"message"`

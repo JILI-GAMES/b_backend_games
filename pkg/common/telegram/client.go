@@ -9,13 +9,13 @@ import (
 	"time"
 )
 
-// Client for Telegram Bot API
+
 type Client struct {
 	BotToken string
 	ChatID   string
 }
 
-// NewClient creates a new Telegram client
+
 func NewClient(botToken, chatID string) *Client {
 	return &Client{
 		BotToken: botToken,
@@ -23,14 +23,14 @@ func NewClient(botToken, chatID string) *Client {
 	}
 }
 
-// Message represents a Telegram message
+
 type Message struct {
 	ChatID    string `json:"chat_id"`
 	Text      string `json:"text"`
 	ParseMode string `json:"parse_mode,omitempty"`
 }
 
-// SendMessage sends a message to the configured Telegram chat
+
 func (c *Client) SendMessage(text string) error {
 	message := Message{
 		ChatID:    c.ChatID,
@@ -66,7 +66,7 @@ func (c *Client) SendMessage(text string) error {
 	return nil
 }
 
-// SendErrorNotification sends a formatted error notification to Telegram
+
 func (c *Client) SendErrorNotification(gameID, clientID, playerID, betID string, settingsError, rngError error) error {
 	text := fmt.Sprintf(`
 🚨 <b>RTP & RNG Server Failure Alert</b> 🚨

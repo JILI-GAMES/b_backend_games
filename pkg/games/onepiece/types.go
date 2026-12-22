@@ -1,6 +1,6 @@
 package onepiece
 
-// Symbol is one icon that can land on a reel.
+
 type Symbol string
 
 const (
@@ -16,7 +16,7 @@ const (
 	SymbolWild       Symbol = "Wild"
 )
 
-// SpinResponse returns only the generated reel grid.
+
 type SpinResponse struct {
 	Reels [][]string `json:"reels"`
 }

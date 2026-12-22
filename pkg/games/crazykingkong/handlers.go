@@ -6,9 +6,9 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-// CrushHandler handles the boulder crushing game
+
 func (rg *RouteGroup) CrushHandler(c *fiber.Ctx) error {
-	// Parse the request
+
 	var req CrushRequest
 	if err := c.BodyParser(&req); err != nil {
 		log.Printf("Error parsing request body: %v", err)
@@ -18,7 +18,7 @@ func (rg *RouteGroup) CrushHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate the request
+
 	if req.ClientID == "" || req.PlayerID == "" || req.BetID == "" || req.GameID == "" {
 		log.Printf("Validation error: ClientID, PlayerID, BetID, GameID must not be empty")
 		return c.Status(fiber.StatusBadRequest).JSON(CrushResponse{
@@ -43,10 +43,10 @@ func (rg *RouteGroup) CrushHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Select correct clients for this request
+
 	rngClient, settingsClient := rg.getClientsForRequest(c)
 
-	// Call the Settings API to get RTP
+
 	rtp, err := settingsClient.GetRTP(req.ClientID, req.GameID, req.PlayerID)
 	if err != nil {
 		log.Printf("Error retrieving game settings: %v", err)
@@ -57,7 +57,7 @@ func (rg *RouteGroup) CrushHandler(c *fiber.Ctx) error {
 	}
 	log.Printf("Retrieved RTP: %f", rtp)
 
-	// Generate potential multiplier for the chosen boulder
+
 	multiplier := GenerateBoulderMultiplier(req.BoulderType)
 	potentialWin := req.BetAmount * multiplier
 	payoutMultiplier := multiplier
@@ -65,13 +65,13 @@ func (rg *RouteGroup) CrushHandler(c *fiber.Ctx) error {
 	log.Printf("Generated multiplier: %f for boulder type: %s", multiplier, req.BoulderType)
 	log.Printf("Potential win: %f", potentialWin)
 
-	// Call the RNG API to determine if boulder breaks
+
 	ip := c.IP()
 	userAgent := c.Get("User-Agent")
 
 	log.Printf("IP: %v", ip)
 	log.Printf("User-Agent: %v", userAgent)
-	
+
 	rngResp, err := rngClient.GetOutcome(req.ClientID, req.GameID, req.PlayerID, req.BetID, rtp, payoutMultiplier, req.BetAmount, ip, userAgent, false)
 	if err != nil {
 		log.Printf("Error retrieving RNG outcome: %v", err)
@@ -82,7 +82,7 @@ func (rg *RouteGroup) CrushHandler(c *fiber.Ctx) error {
 	}
 	log.Printf("RNG outcome: %s", rngResp.PrefOutcome)
 
-	// Determine boulder break result based on RNG outcome
+
 	var boulderBroken bool
 	var winAmount float64
 	var responseMessage string
@@ -90,33 +90,33 @@ func (rg *RouteGroup) CrushHandler(c *fiber.Ctx) error {
 	var availableStones []Stone
 
 	if rngResp.PrefOutcome == "win" {
-		// Boulder breaks - player wins
+
 		boulderBroken = true
 		winAmount = potentialWin
 		responseMessage = "Boulder crushed! Choose next boulder."
-		
-		// Check if bonus game should be triggered (only when boulder breaks)
+
+
 		bonusTriggered = ShouldTriggerBonus()
 		if bonusTriggered {
 			availableStones = GenerateAvailableStones()
 			responseMessage = "Boulder crushed! Bonus game triggered - choose a stone!"
 			log.Printf("Bonus game triggered! Available stones: %v", availableStones)
 		}
-		
+
 		log.Printf("Boulder broken! Multiplier: %f, Win amount: %f", multiplier, winAmount)
 	} else {
-		// Boulder doesn't break - player loses bet
+
 		boulderBroken = false
 		multiplier = 0
 		winAmount = 0
 		responseMessage = "Boulder didn't break, try again!"
 		bonusTriggered = false
 		availableStones = nil
-		
+
 		log.Printf("Boulder didn't break - no win")
 	}
 
-	// Build the response
+
 	response := CrushResponse{
 		Status:          "success",
 		Message:         responseMessage,
@@ -131,9 +131,9 @@ func (rg *RouteGroup) CrushHandler(c *fiber.Ctx) error {
 	return c.JSON(response)
 }
 
-// BonusGameHandler handles the bonus stone selection game
+
 func (rg *RouteGroup) BonusGameHandler(c *fiber.Ctx) error {
-	// Parse the request
+
 	var req BonusGameRequest
 	if err := c.BodyParser(&req); err != nil {
 		log.Printf("Error parsing request body: %v", err)
@@ -143,7 +143,7 @@ func (rg *RouteGroup) BonusGameHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate the request
+
 	if req.ClientID == "" || req.PlayerID == "" || req.BetID == "" || req.GameID == "" {
 		log.Printf("Validation error: ClientID, PlayerID, BetID, GameID must not be empty")
 		return c.Status(fiber.StatusBadRequest).JSON(BonusGameResponse{
@@ -168,10 +168,10 @@ func (rg *RouteGroup) BonusGameHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Select correct clients for this request
+
 	rngClient, settingsClient := rg.getClientsForRequest(c)
 
-	// Call the Settings API to get RTP
+
 	rtp, err := settingsClient.GetRTP(req.ClientID, req.GameID, req.PlayerID)
 	if err != nil {
 		log.Printf("Error retrieving game settings: %v", err)
@@ -181,7 +181,7 @@ func (rg *RouteGroup) BonusGameHandler(c *fiber.Ctx) error {
 		})
 	}
 
-	// Generate multiplier for the chosen stone
+
 	multiplier := GenerateStoneMultiplier(req.StoneType)
 	potentialWin := req.BetAmount * multiplier
 	payoutMultiplier := multiplier
@@ -189,7 +189,7 @@ func (rg *RouteGroup) BonusGameHandler(c *fiber.Ctx) error {
 	log.Printf("Generated stone multiplier: %f for stone type: %s", multiplier, req.StoneType)
 	log.Printf("Potential bonus win: %f", potentialWin)
 
-	// Call the RNG API for bonus game outcome
+
 	ip := c.IP()
 	userAgent := c.Get("User-Agent")
 
@@ -201,23 +201,23 @@ func (rg *RouteGroup) BonusGameHandler(c *fiber.Ctx) error {
 			Message: "Failed to retrieve RNG outcome: " + err.Error(),
 		})
 	}
-	// print full rng response 
+
 	log.Printf("RNG outcome: %+v", rngResp)
 
-	// Apply the RNG outcome for bonus game
+
 	winAmount := potentialWin
 	if rngResp.PrefOutcome == "loss" {
-		// For bonus game loss, give minimum multiplier for this stone type
+
 		multiplierRange := StoneMultipliers[req.StoneType]
 		multiplier = multiplierRange.Min
 		winAmount = req.BetAmount * multiplier
 		log.Printf("Bonus game loss - reduced to minimum multiplier: %f", multiplier)
 	} else {
 		log.Printf("Bonus game win - full multiplier: %f", multiplier)
-		
+
 	}
 
-	// Build the response
+
 	response := BonusGameResponse{
 		Status:     "success",
 		Message:    "Bonus stone revealed!",
